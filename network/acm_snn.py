@@ -1,0 +1,194 @@
+"""ACM-SNN: Astrocyte-Contextual Modulation Spiking Neural Network.
+
+Объединяющий класс, реализующий полный пайплайн:
+    1. Входные токи → LIF-нейроны (E + I) → спайки
+    2. Спайки → синапсы (w_eff) → постсинаптические токи
+    3. Спайки → астроциты → обновление Ca²⁺ → пересчёт w_eff
+    4. Спайки → STDP → обновление w_base
+"""
+
+from typing import Any
+
+import torch
+import torch.nn as nn
+
+from neurons.lif import LIFNeuronLayer
+from synapses.synapse import SynapseLayer
+from astrocytes.astrocyte import AstrocyteLayer
+from learning.stdp import STDPLearner
+from utils.config import load_config, get_nested
+
+
+class ACMSNNNetwork(nn.Module):
+    """Полная сеть ACM-SNN.
+
+    Parameters
+    ----------
+    config : dict | None
+        Словарь конфигурации. Если None — загружается default_config.yaml.
+    """
+
+    def __init__(self, config: dict[str, Any] | None = None) -> None:
+        super().__init__()
+        self.config = config if config is not None else load_config()
+
+        cfg = self.config
+        dt = get_nested(cfg, "simulation", "dt", default=0.1)
+
+        # --- Архитектура ---
+        n_exc = get_nested(cfg, "architecture", "n_excitatory", default=256)
+        n_inh = get_nested(cfg, "architecture", "n_inhibitory", default=64)
+        n_input = get_nested(cfg, "architecture", "n_input", default=64)
+
+        self.n_exc = n_exc
+        self.n_inh = n_inh
+        self.n_input = n_input
+
+        # --- Нейронные слои ---
+        exc_params = get_nested(cfg, "neurons", "excitatory", default={})
+        inh_params = get_nested(cfg, "neurons", "inhibitory", default={})
+
+        self.exc_neurons = LIFNeuronLayer(
+            n_neurons=n_exc,
+            tau_m=exc_params.get("tau_m", 20.0),
+            v_rest=exc_params.get("v_rest", -65.0),
+            v_threshold=exc_params.get("v_threshold", -50.0),
+            v_reset=exc_params.get("v_reset", -70.0),
+            t_ref=exc_params.get("t_ref", 5.0),
+            r_membrane=exc_params.get("r_membrane", 1.0),
+            dt=dt,
+        )
+
+        self.inh_neurons = LIFNeuronLayer(
+            n_neurons=n_inh,
+            tau_m=inh_params.get("tau_m", 10.0),
+            v_rest=inh_params.get("v_rest", -65.0),
+            v_threshold=inh_params.get("v_threshold", -50.0),
+            v_reset=inh_params.get("v_reset", -70.0),
+            t_ref=inh_params.get("t_ref", 2.0),
+            r_membrane=inh_params.get("r_membrane", 1.0),
+            dt=dt,
+        )
+
+        # --- Синаптические связи ---
+        conn_prob = get_nested(cfg, "architecture", "connection_prob", default=0.2)
+        syn_cfg = get_nested(cfg, "synapses", default={})
+
+        # Input → Excitatory
+        self.syn_input_exc = SynapseLayer(
+            n_pre=n_input, n_post=n_exc,
+            connection_prob=conn_prob,
+            w_mean=syn_cfg.get("w_exc_mean", 0.5),
+            w_std=syn_cfg.get("w_exc_std", 0.1),
+            is_excitatory=True,
+        )
+
+        # Excitatory → Excitatory (рекуррентные)
+        self.syn_exc_exc = SynapseLayer(
+            n_pre=n_exc, n_post=n_exc,
+            connection_prob=conn_prob,
+            w_mean=syn_cfg.get("w_exc_mean", 0.5),
+            w_std=syn_cfg.get("w_exc_std", 0.1),
+            is_excitatory=True,
+        )
+        self.syn_exc_exc.mask.fill_diagonal_(0.0)
+        # Excitatory → Inhibitory
+        self.syn_exc_inh = SynapseLayer(
+            n_pre=n_exc, n_post=n_inh,
+            connection_prob=conn_prob,
+            w_mean=syn_cfg.get("w_exc_mean", 0.5),
+            w_std=syn_cfg.get("w_exc_std", 0.1),
+            is_excitatory=True,
+        )
+
+        # Inhibitory → Excitatory
+        self.syn_inh_exc = SynapseLayer(
+            n_pre=n_inh, n_post=n_exc,
+            connection_prob=conn_prob,
+            w_mean=abs(syn_cfg.get("w_inh_mean", -0.5)),
+            w_std=syn_cfg.get("w_inh_std", 0.1),
+            is_excitatory=False,
+        )
+
+        # --- Астроциты ---
+        astro_cfg = get_nested(cfg, "astrocytes", default={})
+        domain_size = get_nested(cfg, "architecture", "astrocyte_domain_size", default=4)
+
+        self.astrocytes = AstrocyteLayer(
+            n_excitatory=n_exc,
+            domain_size=domain_size,
+            tau_ca=astro_cfg.get("tau_ca", 3000.0),
+            ca_base=astro_cfg.get("ca_base", 0.05),
+            ca_threshold=astro_cfg.get("ca_threshold", 0.3),
+            alpha=astro_cfg.get("alpha", 0.1),
+            gamma=astro_cfg.get("gamma", 2.0),
+            g_gap=get_nested(astro_cfg, "gap_junction", "g_gap", default=0.05),
+            use_sigmoid=astro_cfg.get("use_sigmoid", False),
+            sigmoid_slope=astro_cfg.get("sigmoid_slope", 10.0),
+            dt=dt,
+        )
+
+        # --- STDP ---
+        stdp_cfg = get_nested(cfg, "stdp", default={})
+
+        self.stdp_ee = STDPLearner(
+            n_pre=n_exc, n_post=n_exc,
+            a_plus=stdp_cfg.get("a_plus", 0.01),
+            a_minus=stdp_cfg.get("a_minus", 0.012),
+            tau_plus=stdp_cfg.get("tau_plus", 20.0),
+            tau_minus=stdp_cfg.get("tau_minus", 20.0),
+            learning_rate=stdp_cfg.get("learning_rate", 0.01),
+            dt=dt,
+        )
+
+    def reset(self) -> None:
+        """Сброс всех состояний сети."""
+        self.exc_neurons.reset_state()
+        self.inh_neurons.reset_state()
+        self.astrocytes.reset_state()
+        self.stdp_ee.reset_state()
+
+    def step(
+        self,
+        input_spikes: torch.Tensor,
+        learn: bool = True,
+    ) -> dict[str, torch.Tensor]:
+        """Один временной шаг симуляции.
+
+        Parameters
+        ----------
+        input_spikes : torch.Tensor
+            Входные спайки, shape (n_input,).
+        learn : bool
+            Применять ли STDP-обучение на этом шаге.
+
+        Returns
+        -------
+        dict[str, torch.Tensor]
+            Словарь с ключами: 'exc_spikes', 'inh_spikes',
+            'exc_v', 'ca', 'w_eff'.
+        """
+        raise NotImplementedError("Реализация в День 4")
+
+    def run(
+        self,
+        input_spikes: torch.Tensor,
+        learn: bool = True,
+    ) -> dict[str, torch.Tensor]:
+        """Прогнать полную последовательность входов.
+
+        Parameters
+        ----------
+        input_spikes : torch.Tensor
+            Входная последовательность, shape (n_steps, n_input).
+        learn : bool
+            Применять ли STDP-обучение.
+
+        Returns
+        -------
+        dict[str, torch.Tensor]
+            Записи: 'exc_spikes' shape (n_steps, n_exc),
+            'inh_spikes' shape (n_steps, n_inh),
+            'ca' shape (n_steps, n_astrocytes), и т.д.
+        """
+        raise NotImplementedError("Реализация в День 4")
