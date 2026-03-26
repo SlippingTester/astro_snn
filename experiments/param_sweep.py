@@ -57,7 +57,7 @@ def run_single(config, duration_ms=6000.0, stim_ms=6000.0, seed=42):
 
 def load_base_config():
     """Загрузить базовый конфиг."""
-    config_path = Path("configs/default_config.yaml")
+    config_path = Path("../configs/default_config.yaml")
     with open(config_path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
 

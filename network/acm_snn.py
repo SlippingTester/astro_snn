@@ -128,6 +128,23 @@ class ACMSNNNetwork(nn.Module):
             is_excitatory=True,
         )
 
+        # Поддержка override входных весов для parameter sweep
+        if "_override_input_w_mean" in cfg:
+            override_w = cfg["_override_input_w_mean"]
+            w_init = torch.normal(mean=override_w, std=0.3,
+                                  size=(n_input, n_exc))
+            w_init = torch.clamp(w_init, 0.0, max(4.0, override_w + 1.0))
+            self.syn_input_exc.w_base = torch.nn.Parameter(w_init, requires_grad=False)
+            self.syn_input_exc.w_eff = w_init.clone()
+        # Override входных весов для I (parameter sweep)
+        if "_override_input_inh_w_mean" in cfg:
+            override_w = cfg["_override_input_inh_w_mean"]
+            w_init = torch.normal(mean=override_w, std=0.3,
+                                  size=(n_input, n_inh))
+            w_init = torch.clamp(w_init, 0.0, max(4.0, override_w + 1.0))
+            self.syn_input_inh.w_base = torch.nn.Parameter(w_init, requires_grad=False)
+            self.syn_input_inh.w_eff = w_init.clone()
+
         # --- Астроциты ---
         astro_cfg = get_nested(cfg, "astrocytes", default={})
         domain_size = get_nested(cfg, "architecture", "astrocyte_domain_size", default=4)
