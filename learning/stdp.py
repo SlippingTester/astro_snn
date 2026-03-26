@@ -63,6 +63,8 @@ class STDPLearner(nn.Module):
         self.register_buffer("trace_pre", torch.zeros(n_pre))
         self.register_buffer("trace_post", torch.zeros(n_post))
 
+
+
     def reset_state(self) -> None:
         """Сброс трасс."""
         self.trace_pre.zero_()
@@ -93,4 +95,22 @@ class STDPLearner(nn.Module):
         torch.Tensor
             Обновлённые веса dw, shape (n_pre, n_post).
         """
-        raise NotImplementedError("Реализация в День 4")
+        # Шаг 1: Затухание трасс
+        self.trace_pre *= (1 - self.dt / self.tau_plus)
+        self.trace_post *= (1 - self.dt / self.tau_minus)
+
+        # Шаг 2: Потенциация — пост спайкнул, читаем трассу пре
+        # outer: trace_pre (n_pre,) × post_spikes (n_post,) → (n_pre, n_post)
+        dw_plus = self.a_plus * torch.outer(self.trace_pre, post_spikes)
+
+        # Шаг 3: Депрессия — пре спайкнул, читаем трассу пост
+        dw_minus = -self.a_minus * torch.outer(pre_spikes, self.trace_post)
+
+        # Шаг 4: Обновляем трассы спайкнувших (ПОСЛЕ вычисления dw!)
+        self.trace_pre = self.trace_pre * (1 - pre_spikes) + pre_spikes
+        self.trace_post = self.trace_post * (1 - post_spikes) + post_spikes
+
+        # Шаг 5: Суммарное обновление, только для существующих связей
+        dw = (dw_plus + dw_minus) * mask * self.learning_rate
+
+        return dw

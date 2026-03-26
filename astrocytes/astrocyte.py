@@ -83,9 +83,22 @@ class AstrocyteLayer(nn.Module):
         domain_map = torch.clamp(domain_map, max=self.n_astrocytes - 1)
         self.register_buffer("domain_map", domain_map)
 
+        # Матрица соседства для gap junctions (4-связность в 2D сетке)
+        grid_size = int(self.n_astrocytes ** 0.5)
+        adj = torch.zeros(self.n_astrocytes, self.n_astrocytes)
+        for i in range(self.n_astrocytes):
+            row, col = i // grid_size, i % grid_size
+            if row > 0:                 adj[i, i - grid_size] = 1.0  # сосед сверху
+            if row < grid_size - 1:     adj[i, i + grid_size] = 1.0  # сосед снизу
+            if col > 0:                 adj[i, i - 1] = 1.0  # сосед слева
+            if col < grid_size - 1:     adj[i, i + 1] = 1.0  # сосед справа
+        self.register_buffer("adj", adj)
+        self.register_buffer("degree", adj.sum(dim=1))  # кол-во соседей у каждого
+        self.register_buffer("a_astro", torch.zeros(self.n_astrocytes))
+
     def reset_state(self) -> None:
-        """Сброс Ca²⁺ к базальному уровню."""
         self.ca.fill_(self.ca_base)
+        self.a_astro.zero_()
 
     def forward(self, spikes: torch.Tensor) -> torch.Tensor:
         """Один шаг обновления Ca²⁺-динамики.
@@ -100,7 +113,29 @@ class AstrocyteLayer(nn.Module):
         torch.Tensor
             Активация астроцитов a_astro, shape (n_astrocytes,).
         """
-        raise NotImplementedError("Реализация в День 3")
+        # Шаг 1: Подсчёт спайков в каждом домене
+        # scatter_add суммирует спайки по индексам из domain_map
+        domain_input = torch.zeros(self.n_astrocytes, device=spikes.device)
+        domain_input.scatter_add_(0, self.domain_map, spikes)
+
+        # Шаг 2: Ток от gap junctions (связь с соседями)
+        j_gap = self._gap_junction_current()
+
+        # Шаг 3: Обновление Ca²⁺ по Эйлеру
+        d_ca = (self.dt / self.tau_ca) * (
+                -(self.ca - self.ca_base)  # утечка к базальному уровню
+                + self.alpha * domain_input  # вклад спайков домена
+                + j_gap  # вклад от соседей
+        )
+        self.ca += d_ca
+
+        # Шаг 4: Вычисление активации (один раз, сохраняем)
+        if self.use_sigmoid:
+            self.a_astro = torch.sigmoid(self.sigmoid_slope * (self.ca - self.ca_threshold))
+        else:
+            self.a_astro = (self.ca >= self.ca_threshold).float()
+
+        return self.a_astro
 
     def compute_modulation(self) -> torch.Tensor:
         """Рассчитать коэффициенты модуляции для каждого нейрона.
@@ -111,7 +146,7 @@ class AstrocyteLayer(nn.Module):
             Модуляция (1 + γ * a_astro) для каждого нейрона,
             shape (n_excitatory,).
         """
-        raise NotImplementedError("Реализация в День 3")
+        return 1.0 + self.gamma * self.a_astro[self.domain_map]
 
     def _gap_junction_current(self) -> torch.Tensor:
         """Вычислить ток через gap junctions от соседних астроцитов.
@@ -123,8 +158,9 @@ class AstrocyteLayer(nn.Module):
         torch.Tensor
             Ток gap junctions для каждого астроцита, shape (n_astrocytes,).
         """
-        raise NotImplementedError("Реализация в День 3")
+        return self.g_gap * (self.adj @ self.ca - self.degree * self.ca)
 
     def get_state(self) -> dict[str, torch.Tensor]:
         """Текущее состояние для логирования."""
-        return {"ca": self.ca.clone()}
+        return {"ca": self.ca.clone(), "a_astro": self.a_astro.clone()}
+

@@ -75,13 +75,22 @@ class ACMSNNNetwork(nn.Module):
         syn_cfg = get_nested(cfg, "synapses", default={})
 
         # Input → Excitatory
+        # self.syn_input_exc = SynapseLayer(
+        #     n_pre=n_input, n_post=n_exc,
+        #     connection_prob=conn_prob,
+        #     w_mean=syn_cfg.get("w_exc_mean", 0.5),
+        #     w_std=syn_cfg.get("w_exc_std", 0.1),
+        #     is_excitatory=True,
+        # )
+        # Входные синапсы — сильные, полная связность
         self.syn_input_exc = SynapseLayer(
             n_pre=n_input, n_post=n_exc,
-            connection_prob=conn_prob,
-            w_mean=syn_cfg.get("w_exc_mean", 0.5),
-            w_std=syn_cfg.get("w_exc_std", 0.1),
+            connection_prob=1.0,
+            w_mean=2.0, w_std=0.3,
+            w_min=0.0, w_max=4.0,
             is_excitatory=True,
         )
+
 
         # Excitatory → Excitatory (рекуррентные)
         self.syn_exc_exc = SynapseLayer(
@@ -91,13 +100,13 @@ class ACMSNNNetwork(nn.Module):
             w_std=syn_cfg.get("w_exc_std", 0.1),
             is_excitatory=True,
         )
-        self.syn_exc_exc.mask.fill_diagonal_(0.0)
+
         # Excitatory → Inhibitory
         self.syn_exc_inh = SynapseLayer(
             n_pre=n_exc, n_post=n_inh,
             connection_prob=conn_prob,
-            w_mean=syn_cfg.get("w_exc_mean", 0.5),
-            w_std=syn_cfg.get("w_exc_std", 0.1),
+            w_mean=2.0, w_std=0.3,
+            w_min=0.0, w_max=4.0,
             is_excitatory=True,
         )
 
@@ -105,9 +114,18 @@ class ACMSNNNetwork(nn.Module):
         self.syn_inh_exc = SynapseLayer(
             n_pre=n_inh, n_post=n_exc,
             connection_prob=conn_prob,
-            w_mean=abs(syn_cfg.get("w_inh_mean", -0.5)),
-            w_std=syn_cfg.get("w_inh_std", 0.1),
+            w_mean=2.5, w_std=0.3,
+            w_min=0.0, w_max=5.0,
             is_excitatory=False,
+        )
+
+        # Входные синапсы → тормозные (feedforward inhibition)
+        self.syn_input_inh = SynapseLayer(
+            n_pre=n_input, n_post=n_inh,
+            connection_prob=1.0,
+            w_mean=2.0, w_std=0.3,
+            w_min=0.0, w_max=4.0,
+            is_excitatory=True,
         )
 
         # --- Астроциты ---
@@ -141,6 +159,13 @@ class ACMSNNNetwork(nn.Module):
             dt=dt,
         )
 
+        # --- Буферы для предыдущих спайков (рекуррентные связи) ---
+        self.register_buffer("exc_spikes_prev", torch.zeros(n_exc))
+        self.register_buffer("inh_spikes_prev", torch.zeros(n_inh))
+
+        # --- Убираем аутапсы в E→E (Заметка 4) ---
+        self.syn_exc_exc.mask.fill_diagonal_(0.0)
+
     def reset(self) -> None:
         """Сброс всех состояний сети."""
         self.exc_neurons.reset_state()
@@ -149,9 +174,9 @@ class ACMSNNNetwork(nn.Module):
         self.stdp_ee.reset_state()
 
     def step(
-        self,
-        input_spikes: torch.Tensor,
-        learn: bool = True,
+            self,
+            input_spikes: torch.Tensor,
+            learn: bool = True,
     ) -> dict[str, torch.Tensor]:
         """Один временной шаг симуляции.
 
@@ -166,9 +191,56 @@ class ACMSNNNetwork(nn.Module):
         -------
         dict[str, torch.Tensor]
             Словарь с ключами: 'exc_spikes', 'inh_spikes',
-            'exc_v', 'ca', 'w_eff'.
+            'exc_v', 'ca', 'w_eff_mean'.
         """
-        raise NotImplementedError("Реализация в День 4")
+        # === 1. Собираем токи для возбуждающих нейронов ===
+        i_exc = (
+                self.syn_input_exc.forward(input_spikes)  # от входа
+                + self.syn_exc_exc.forward(self.exc_spikes_prev)  # рекуррентные E→E
+                - self.syn_inh_exc.forward(self.inh_spikes_prev)  # тормозные I→E (минус!)
+        )
+
+        # === 2. Обновляем возбуждающие нейроны ===
+        exc_spikes = self.exc_neurons.forward(i_exc)
+
+        # === 3. Собираем токи для тормозных нейронов ===
+        i_inh = (
+                self.syn_exc_inh.forward(exc_spikes)
+                + self.syn_input_inh.forward(input_spikes)  # feedforward inhibition
+        )
+
+        # === 4. Обновляем тормозные нейроны ===
+        inh_spikes = self.inh_neurons.forward(i_inh)
+
+        # === 5. Астроциты: обновить Ca²⁺ и пересчитать w_eff ===
+        self.astrocytes.forward(exc_spikes)
+        modulation = self.astrocytes.compute_modulation()
+        # Развернуть вектор модуляции в матрицу для E→E синапсов
+        mod_matrix = modulation.unsqueeze(1).expand_as(self.syn_exc_exc.w_base)
+        self.syn_exc_exc.update_effective_weights(mod_matrix)
+
+        # === 6. STDP: обновить базовые веса E→E ===
+        if learn:
+            dw = self.stdp_ee.forward(
+                pre_spikes=exc_spikes,
+                post_spikes=exc_spikes,
+                w=self.syn_exc_exc.w_base,
+                mask=self.syn_exc_exc.mask,
+            )
+            self.syn_exc_exc.w_base += dw
+            self.syn_exc_exc.clamp_weights()
+
+        # === 7. Сохраняем спайки для следующего шага ===
+        self.exc_spikes_prev = exc_spikes.clone()
+        self.inh_spikes_prev = inh_spikes.clone()
+
+        return {
+            "exc_spikes": exc_spikes,
+            "inh_spikes": inh_spikes,
+            "exc_v": self.exc_neurons.v.clone(),
+            "ca": self.astrocytes.ca.clone(),
+            "w_eff_mean": self.syn_exc_exc.w_eff.mean().item(),
+        }
 
     def run(
         self,
@@ -191,4 +263,30 @@ class ACMSNNNetwork(nn.Module):
             'inh_spikes' shape (n_steps, n_inh),
             'ca' shape (n_steps, n_astrocytes), и т.д.
         """
-        raise NotImplementedError("Реализация в День 4")
+        self.reset()
+
+        n_steps = input_spikes.shape[0]
+        history = {
+            "exc_spikes": [],
+            "inh_spikes": [],
+            "exc_v": [],
+            "ca": [],
+            "w_eff_mean": [],
+        }
+
+        for t in range(n_steps):
+            result = self.step(input_spikes[t], learn=learn)
+
+            history["exc_spikes"].append(result["exc_spikes"])
+            history["inh_spikes"].append(result["inh_spikes"])
+            history["exc_v"].append(result["exc_v"])
+            history["ca"].append(result["ca"])
+            history["w_eff_mean"].append(result["w_eff_mean"])
+
+        # Преобразуем списки тензоров в стопки для удобства анализа
+        history["exc_spikes"] = torch.stack(history["exc_spikes"])  # (n_steps, n_exc)
+        history["inh_spikes"] = torch.stack(history["inh_spikes"])  # (n_steps, n_inh)
+        history["exc_v"] = torch.stack(history["exc_v"])  # (n_steps, n_exc)
+        history["ca"] = torch.stack(history["ca"])  # (n_steps, n_astro)
+
+        return history
