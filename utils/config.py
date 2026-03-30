@@ -6,7 +6,7 @@ from typing import Any
 import yaml
 
 
-_DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent.parent / "configs" / "default_config.yaml"
+_DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent.parent / "configs" / "default_config2.yaml"
 
 
 def load_config(path: str | Path | None = None) -> dict[str, Any]:

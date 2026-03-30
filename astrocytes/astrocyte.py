@@ -58,6 +58,9 @@ class AstrocyteLayer(nn.Module):
         use_sigmoid: bool = False,
         sigmoid_slope: float = 10.0,
         dt: float = 0.1,
+        dynamic_gap: bool = False,
+        g_max: float = 0.05,
+        k_half: float = 0.1,
     ) -> None:
         super().__init__()
         self.domain_size = domain_size
@@ -70,6 +73,9 @@ class AstrocyteLayer(nn.Module):
         self.use_sigmoid = use_sigmoid
         self.sigmoid_slope = sigmoid_slope
         self.dt = dt
+        self.dynamic_gap = dynamic_gap
+        self.g_max = g_gap
+        self.k_half = k_half
 
         # Количество астроцитов: ceil(n_excitatory / domain_size²)
         neurons_per_domain = domain_size * domain_size
@@ -158,7 +164,18 @@ class AstrocyteLayer(nn.Module):
         torch.Tensor
             Ток gap junctions для каждого астроцита, shape (n_astrocytes,).
         """
-        return self.g_gap * (self.adj @ self.ca - self.degree * self.ca)
+        if self.dynamic_gap:
+            # Проводимость падает с ростом Ca²⁺
+            g_eff = self.g_max / (1.0 + (self.ca ** 2) / self.k_half)
+            # Средняя проводимость между парой астроцитов
+            # g_ij = (g_eff_i + g_eff_j) / 2 — симметричная
+            g_matrix = 0.5 * (g_eff.unsqueeze(0) + g_eff.unsqueeze(1))
+            # Ток: сумма по соседям g_ij × (Ca_j − Ca_i)
+            diff = self.ca.unsqueeze(0) - self.ca.unsqueeze(1)  # (N, N): diff[i,j] = Ca_j - Ca_i
+            current = (self.adj * g_matrix * diff).sum(dim=1)
+            return current
+        else:
+            return self.g_gap * (self.adj @ self.ca - self.degree * self.ca)
 
     def get_state(self) -> dict[str, torch.Tensor]:
         """Текущее состояние для логирования."""

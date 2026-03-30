@@ -48,6 +48,8 @@ def run_single(config, duration_ms=6000.0, seed=42):
     exc_total = history["exc_spikes"].sum().item()
     inh_total = history["inh_spikes"].sum().item()
     ca_thr = config["astrocytes"]["ca_threshold"]
+    w_base_end = net.syn_exc_exc.w_base.mean().item()
+    w_base_start = history["w_eff_mean"][0]  # до модуляции w_eff ≈ w_base
 
     return {
         "e_rate": exc_total / (n_exc * duration_ms / 1000),
@@ -58,11 +60,12 @@ def run_single(config, duration_ms=6000.0, seed=42):
         "w_delta": history["w_eff_mean"][-1] - history["w_eff_mean"][0],
         "astro_active": history["ca"].max().item() >= ca_thr,
         "t_activation": find_activation_time(history["ca"], ca_thr, dt),
+        "w_base_delta": w_base_end - w_base_start,
     }
 
 
 def load_base_config():
-    config_path = Path("../configs/default_config.yaml")
+    config_path = Path("../configs/default_config2.yaml")
     with open(config_path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
 

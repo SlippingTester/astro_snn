@@ -35,53 +35,65 @@ class SynapseLayer(nn.Module):
         True — возбуждающие связи (w >= 0), False — тормозные (w <= 0).
     """
 
-    def __init__(
-        self,
-        n_pre: int,
-        n_post: int,
-        connection_prob: float = 0.2,
-        w_mean: float = 0.5,
-        w_std: float = 0.1,
-        w_min: float = 0.0,
-        w_max: float = 1.0,
-        is_excitatory: bool = True,
-    ) -> None:
+    def __init__(self, n_pre, n_post, connection_prob=0.2,
+                 w_mean=0.5, w_std=0.1,
+                 w_min=0.0, w_max=1.0, is_excitatory=True,
+                 tau_rise=1.0, tau_decay=5.0, dt=0.1):
         super().__init__()
         self.n_pre = n_pre
         self.n_post = n_post
-        self.is_excitatory = is_excitatory
         self.w_min = w_min
         self.w_max = w_max
+        self.is_excitatory = is_excitatory
+        self.tau_rise = tau_rise
+        self.tau_decay = tau_decay
+        self.dt = dt
 
-        # Базовые веса (обучаются через STDP)
+        # --- Веса и маска (как раньше) ---
         w_init = torch.normal(mean=w_mean, std=w_std, size=(n_pre, n_post))
         w_init = torch.clamp(w_init, w_min, w_max)
         self.register_buffer("w_base", w_init)
 
-        # Маска связности (фиксируется при инициализации)
         mask = (torch.rand(n_pre, n_post) < connection_prob).float()
         self.register_buffer("mask", mask)
 
-        # Эффективные веса (обновляются астроцитами)
         self.register_buffer("w_eff", self.w_base.clone())
 
+        # --- НОВОЕ: буферы для AMPA/GABA кинетики ---
+        # x_rise — промежуточная переменная (нарастание)
+        self.register_buffer("x_rise", torch.zeros(n_post))
+        # I_syn — выходной синаптический ток (затухание)
+        self.register_buffer("I_syn", torch.zeros(n_post))
+
     def forward(self, pre_spikes: torch.Tensor) -> torch.Tensor:
-        """Вычислить постсинаптические токи.
+        """Один шаг обновления синаптического тока с rise/decay кинетикой.
+
+        Модель двойной экспоненты (как AMPA/GABA в CNAN [8]):
+          τ_rise × dx/dt = -x + w_eff × spike
+          τ_decay × dI/dt = -I + x
 
         Parameters
         ----------
         pre_spikes : torch.Tensor
-            Спайки пресинаптических нейронов, shape (n_pre,).
+            Пресинаптические спайки, shape (n_pre,).
 
         Returns
         -------
         torch.Tensor
-            Постсинаптические токи, shape (n_post,).
+            Синаптический ток, shape (n_post,).
         """
-        # Эффективные веса с учётом маски связности
-        # w_eff * mask: где mask=0, вес обнуляется
-        # Затем матричное умножение: (n_pre, n_post)^T @ (n_pre,) = (n_post,)
-        return (self.w_eff * self.mask).T @ pre_spikes
+        # Мгновенный вклад новых спайков (как раньше)
+        spike_input = (self.w_eff * self.mask).T @ pre_spikes
+
+        # Обновление x_rise (нарастание)
+        dx = (self.dt / self.tau_rise) * (-self.x_rise + spike_input)
+        self.x_rise += dx
+
+        # Обновление I_syn (затухание)
+        dI = (self.dt / self.tau_decay) * (-self.I_syn + self.x_rise)
+        self.I_syn += dI
+
+        return self.I_syn
 
     def update_effective_weights(self, modulation: torch.Tensor) -> None:
         """Обновить w_eff на основе астроцитарной модуляции.
@@ -98,3 +110,8 @@ class SynapseLayer(nn.Module):
         """Ограничить веса допустимым диапазоном [w_min, w_max]."""
         self.w_base.clamp_(self.w_min, self.w_max)
         #self.w_eff.clamp_(self.w_min, self.w_max)
+
+    def reset_state(self):
+        """Сброс динамических буферов."""
+        self.x_rise.zero_()
+        self.I_syn.zero_()
