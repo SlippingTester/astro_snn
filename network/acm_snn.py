@@ -179,6 +179,7 @@ class ACMSNNNetwork(nn.Module):
             use_sigmoid=astro_cfg.get("use_sigmoid", False),
             sigmoid_slope=astro_cfg.get("sigmoid_slope", 10.0),
             dt=dt,
+            overlap_sigma=astro_cfg.get("overlap_sigma", 0.0),
         )
 
         # --- STDP ---
