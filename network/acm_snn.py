@@ -48,6 +48,8 @@ class ACMSNNNetwork(nn.Module):
         exc_params = get_nested(cfg, "neurons", "excitatory", default={})
         inh_params = get_nested(cfg, "neurons", "inhibitory", default={})
 
+
+
         self.exc_neurons = LIFNeuronLayer(
             n_neurons=n_exc,
             tau_m=exc_params.get("tau_m", 20.0),
@@ -73,15 +75,14 @@ class ACMSNNNetwork(nn.Module):
         # --- Синаптические связи ---
         conn_prob = get_nested(cfg, "architecture", "connection_prob", default=0.2)
         syn_cfg = get_nested(cfg, "synapses", default={})
+        # Читаем tau из конфига
+        ampa_rise = cfg["synapses"]["ampa"]["tau_rise"]
+        ampa_decay = cfg["synapses"]["ampa"]["tau_decay"]
+        gaba_rise = cfg["synapses"]["gaba"]["tau_rise"]
+        gaba_decay = cfg["synapses"]["gaba"]["tau_decay"]
+
 
         # Input → Excitatory
-        # self.syn_input_exc = SynapseLayer(
-        #     n_pre=n_input, n_post=n_exc,
-        #     connection_prob=conn_prob,
-        #     w_mean=syn_cfg.get("w_exc_mean", 0.5),
-        #     w_std=syn_cfg.get("w_exc_std", 0.1),
-        #     is_excitatory=True,
-        # )
         # Входные синапсы — сильные, полная связность
         self.syn_input_exc = SynapseLayer(
             n_pre=n_input, n_post=n_exc,
@@ -89,6 +90,7 @@ class ACMSNNNetwork(nn.Module):
             w_mean=2.0, w_std=0.3,
             w_min=0.0, w_max=4.0,
             is_excitatory=True,
+            tau_rise=ampa_rise, tau_decay=ampa_decay, dt=dt,
         )
 
 
@@ -99,6 +101,7 @@ class ACMSNNNetwork(nn.Module):
             w_mean=syn_cfg.get("w_exc_mean", 0.5),
             w_std=syn_cfg.get("w_exc_std", 0.1),
             is_excitatory=True,
+            tau_rise=ampa_rise, tau_decay=ampa_decay, dt=dt,
         )
 
         # Excitatory → Inhibitory
@@ -108,6 +111,7 @@ class ACMSNNNetwork(nn.Module):
             w_mean=2.0, w_std=0.3,
             w_min=0.0, w_max=4.0,
             is_excitatory=True,
+            tau_rise=ampa_rise, tau_decay=ampa_decay, dt=dt,
         )
 
         # Inhibitory → Excitatory
@@ -117,6 +121,7 @@ class ACMSNNNetwork(nn.Module):
             w_mean=2.5, w_std=0.3,
             w_min=0.0, w_max=5.0,
             is_excitatory=False,
+            tau_rise=gaba_rise, tau_decay=gaba_decay, dt=dt,
         )
 
         # Входные синапсы → тормозные (feedforward inhibition)
@@ -126,6 +131,7 @@ class ACMSNNNetwork(nn.Module):
             w_mean=2.0, w_std=0.3,
             w_min=0.0, w_max=4.0,
             is_excitatory=True,
+            tau_rise=ampa_rise, tau_decay=ampa_decay, dt=dt,
         )
 
         # Поддержка override входных весов для parameter sweep
@@ -145,6 +151,15 @@ class ACMSNNNetwork(nn.Module):
             self.syn_input_inh.w_base = torch.nn.Parameter(w_init, requires_grad=False)
             self.syn_input_inh.w_eff = w_init.clone()
 
+        # Override conn_prob входных синапсов (для тестов STDP)
+        if "_override_input_conn_prob" in cfg:
+            cp = cfg["_override_input_conn_prob"]
+            # Пересоздаём маски с новой связностью
+            mask_exc = (torch.rand(n_input, n_exc) < cp).float()
+            self.syn_input_exc.mask = torch.nn.Parameter(mask_exc, requires_grad=False)
+            mask_inh = (torch.rand(n_input, n_inh) < cp).float()
+            self.syn_input_inh.mask = torch.nn.Parameter(mask_inh, requires_grad=False)
+
         # --- Астроциты ---
         astro_cfg = get_nested(cfg, "astrocytes", default={})
         domain_size = get_nested(cfg, "architecture", "astrocyte_domain_size", default=4)
@@ -158,9 +173,13 @@ class ACMSNNNetwork(nn.Module):
             alpha=astro_cfg.get("alpha", 0.1),
             gamma=astro_cfg.get("gamma", 2.0),
             g_gap=get_nested(astro_cfg, "gap_junction", "g_gap", default=0.05),
+            dynamic_gap=get_nested(astro_cfg, "gap_junction", "dynamic_gap", default=False),
+            g_max=get_nested(astro_cfg, "gap_junction", "g_gap", default=0.05),
+            k_half=get_nested(astro_cfg, "gap_junction", "k_half", default=0.1),
             use_sigmoid=astro_cfg.get("use_sigmoid", False),
             sigmoid_slope=astro_cfg.get("sigmoid_slope", 10.0),
             dt=dt,
+            overlap_sigma=astro_cfg.get("overlap_sigma", 0.0),
         )
 
         # --- STDP ---
@@ -183,12 +202,17 @@ class ACMSNNNetwork(nn.Module):
         # --- Убираем аутапсы в E→E (Заметка 4) ---
         self.syn_exc_exc.mask.fill_diagonal_(0.0)
 
-    def reset(self) -> None:
-        """Сброс всех состояний сети."""
+    def reset(self):
         self.exc_neurons.reset_state()
         self.inh_neurons.reset_state()
         self.astrocytes.reset_state()
         self.stdp_ee.reset_state()
+        # НОВОЕ: сбрасываем синаптические токи
+        self.syn_input_exc.reset_state()
+        self.syn_input_inh.reset_state()
+        self.syn_exc_exc.reset_state()
+        self.syn_exc_inh.reset_state()
+        self.syn_inh_exc.reset_state()
 
     def step(
             self,

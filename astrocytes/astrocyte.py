@@ -14,6 +14,7 @@
 
 import torch
 import torch.nn as nn
+import math
 
 
 class AstrocyteLayer(nn.Module):
@@ -58,6 +59,10 @@ class AstrocyteLayer(nn.Module):
         use_sigmoid: bool = False,
         sigmoid_slope: float = 10.0,
         dt: float = 0.1,
+        dynamic_gap: bool = False,
+        g_max: float = 0.05,
+        k_half: float = 0.1,
+        overlap_sigma: float = 0.0,
     ) -> None:
         super().__init__()
         self.domain_size = domain_size
@@ -70,6 +75,9 @@ class AstrocyteLayer(nn.Module):
         self.use_sigmoid = use_sigmoid
         self.sigmoid_slope = sigmoid_slope
         self.dt = dt
+        self.dynamic_gap = dynamic_gap
+        self.g_max = g_max
+        self.k_half = k_half
 
         # Количество астроцитов: ceil(n_excitatory / domain_size²)
         neurons_per_domain = domain_size * domain_size
@@ -78,10 +86,30 @@ class AstrocyteLayer(nn.Module):
         # Состояние: концентрация Ca²⁺ для каждого астроцита
         self.register_buffer("ca", torch.full((self.n_astrocytes,), ca_base))
 
-        # Карта принадлежности: neuron_idx → astrocyte_idx
-        domain_map = torch.arange(n_excitatory) // neurons_per_domain
-        domain_map = torch.clamp(domain_map, max=self.n_astrocytes - 1)
-        self.register_buffer("domain_map", domain_map)
+        # === ПЕРЕКРЫТИЕ ДОМЕНОВ ===
+        self.use_overlap = overlap_sigma > 0
+
+        if self.use_overlap:
+            # Гауссово перекрытие: каждый нейрон принадлежит
+            # нескольким доменам с весами по Гауссу от расстояния
+            domain_weights = torch.zeros(n_excitatory, self.n_astrocytes)
+            for j in range(self.n_astrocytes):
+                center = (j + 0.5) * neurons_per_domain
+                for i in range(n_excitatory):
+                    dist = abs(i - center) / neurons_per_domain
+                    domain_weights[i, j] = math.exp(
+                        -dist ** 2 / (2 * overlap_sigma ** 2)
+                    )
+            # Нормализация: сумма весов каждого нейрона = 1
+            domain_weights = domain_weights / domain_weights.sum(
+                dim=1, keepdim=True
+            )
+            self.register_buffer("domain_weights", domain_weights)
+        else:
+            # Без перекрытия — как раньше, через domain_map
+            domain_map = torch.arange(n_excitatory) // neurons_per_domain
+            domain_map = torch.clamp(domain_map, max=self.n_astrocytes - 1)
+            self.register_buffer("domain_map", domain_map)
 
         # Матрица соседства для gap junctions (4-связность в 2D сетке)
         grid_size = int(self.n_astrocytes ** 0.5)
@@ -114,9 +142,15 @@ class AstrocyteLayer(nn.Module):
             Активация астроцитов a_astro, shape (n_astrocytes,).
         """
         # Шаг 1: Подсчёт спайков в каждом домене
-        # scatter_add суммирует спайки по индексам из domain_map
-        domain_input = torch.zeros(self.n_astrocytes, device=spikes.device)
-        domain_input.scatter_add_(0, self.domain_map, spikes)
+        if self.use_overlap:
+            # Матричное умножение: [n_exc] @ [n_exc, n_astro] = [n_astro]
+            domain_input = spikes.float() @ self.domain_weights
+        else:
+            # scatter_add суммирует спайки по индексам из domain_map
+            domain_input = torch.zeros(
+                self.n_astrocytes, device=spikes.device
+            )
+            domain_input.scatter_add_(0, self.domain_map, spikes)
 
         # Шаг 2: Ток от gap junctions (связь с соседями)
         j_gap = self._gap_junction_current()
@@ -146,7 +180,13 @@ class AstrocyteLayer(nn.Module):
             Модуляция (1 + γ * a_astro) для каждого нейрона,
             shape (n_excitatory,).
         """
-        return 1.0 + self.gamma * self.a_astro[self.domain_map]
+        if self.use_overlap:
+            # Средневзвешенная модуляция от всех астроцитов
+            # [n_exc, n_astro] @ [n_astro] = [n_exc]
+            weighted_activation = self.domain_weights @ self.a_astro
+            return 1.0 + self.gamma * weighted_activation
+        else:
+            return 1.0 + self.gamma * self.a_astro[self.domain_map]
 
     def _gap_junction_current(self) -> torch.Tensor:
         """Вычислить ток через gap junctions от соседних астроцитов.
@@ -158,7 +198,18 @@ class AstrocyteLayer(nn.Module):
         torch.Tensor
             Ток gap junctions для каждого астроцита, shape (n_astrocytes,).
         """
-        return self.g_gap * (self.adj @ self.ca - self.degree * self.ca)
+        if self.dynamic_gap:
+            # Проводимость падает с ростом Ca²⁺
+            g_eff = self.g_max / (1.0 + (self.ca ** 2) / self.k_half)
+            # Средняя проводимость между парой астроцитов
+            # g_ij = (g_eff_i + g_eff_j) / 2 — симметричная
+            g_matrix = 0.5 * (g_eff.unsqueeze(0) + g_eff.unsqueeze(1))
+            # Ток: сумма по соседям g_ij × (Ca_j − Ca_i)
+            diff = self.ca.unsqueeze(0) - self.ca.unsqueeze(1)  # (N, N): diff[i,j] = Ca_j - Ca_i
+            current = (self.adj * g_matrix * diff).sum(dim=1)
+            return current
+        else:
+            return self.g_gap * (self.adj @ self.ca - self.degree * self.ca)
 
     def get_state(self) -> dict[str, torch.Tensor]:
         """Текущее состояние для логирования."""
