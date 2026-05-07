@@ -5,6 +5,10 @@ from synapses.synapse import SynapseLayer
 
 def test_synapse_forward():
     """Спайк пресинаптического нейрона создаёт ток у постсинаптического."""
+    # TODO(claude-code): outdated expectation for instantaneous synapse,
+    # SynapseLayer теперь использует двойную экспоненту AMPA/GABA, поэтому
+    # один шаг forward даёт I_syn = (dt/tau_rise)*(dt/tau_decay)*w = 0.001,
+    # а не 0.5. Починить ожидания в Этапе 1.
     # 2 пресинаптических → 3 постсинаптических, все связаны
     syn = SynapseLayer(n_pre=2, n_post=3, connection_prob=1.0,
                        w_mean=0.5, w_std=0.0)  # w_std=0 → все веса ровно 0.5
@@ -25,6 +29,9 @@ def test_synapse_forward():
 
 def test_synapse_mask():
     """Маска обнуляет отсутствующие связи."""
+    # TODO(claude-code): outdated expectation for instantaneous synapse —
+    # см. test_synapse_forward, та же причина (AMPA/GABA-кинетика).
+    # Починить в Этапе 1.
     syn = SynapseLayer(n_pre=2, n_post=2, connection_prob=1.0,
                        w_mean=1.0, w_std=0.0)
 

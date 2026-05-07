@@ -1,0 +1,39 @@
+{
+  "experiment": "baseline_v1_acm_vs_snn",
+  "scenario": "pattern_A_10s -> pattern_B_10s -> pattern_A_10s -> silence_10s",
+  "input_type": "poisson_50Hz",
+  "config_path": "configs/baseline.yaml",
+  "config_sha256": "9ddf01c0d7a0322a4a5c7ecfc0424b9b322ed9c0a0b3cda94924a2594fc349f3",
+  "git_commit": "329b9fe7328392ef1b1b476f18c0ec3409db9bd2",
+  "python_version": "3.12.4",
+  "torch_version": "2.10.0+cpu",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "seed": 42,
+  "duration_ms": 40000,
+  "n_steps": 400000,
+  "wall_time_seconds": 1015.931,
+  "metrics": {
+    "acm_snn": {
+      "e_rate_hz": 22.14599609375,
+      "i_rate_hz": 29.962890625,
+      "ca_max": 0.5737243890762329,
+      "ca_mean_steady": 0.5649777054786682,
+      "w_eff_min": 0.5001190900802612,
+      "w_eff_max": 1.5007212162017822,
+      "w_eff_amplitude": 1.000602126121521,
+      "w_base_mean": 0.5003904700279236,
+      "w_base_std": 0.10143620520830154
+    },
+    "snn_baseline": {
+      "e_rate_hz": 13.39794921875,
+      "i_rate_hz": 18.533984375,
+      "ca_max": 0.3433920741081238,
+      "ca_mean_steady": 0.33745265007019043,
+      "w_eff_min": 0.5001190900802612,
+      "w_eff_max": 0.5002053380012512,
+      "w_eff_amplitude": 8.624792098999023e-05,
+      "w_base_mean": 0.5002155900001526,
+      "w_base_std": 0.10077638924121857
+    }
+  }
+}
