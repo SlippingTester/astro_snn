@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project artifacts
+results/
+results_archive/
+*.h5
+*.png
+*.svg
+*.pdf
+*.pt
+*.pth
+*.npz
+
+# pytest
+.pytest_cache/
+
+# Build
+*.egg-info/
+build/
+dist/
+
+# Claude
+.claude/
