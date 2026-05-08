@@ -86,6 +86,14 @@ class AstrocyteLayer(nn.Module):
         # Состояние: концентрация Ca²⁺ для каждого астроцита
         self.register_buffer("ca", torch.full((self.n_astrocytes,), ca_base))
 
+        # Постоянный буфер для аккумуляции спайков по доменам
+        # (используется в forward, обнуляется in-place каждый шаг).
+        # Полезен на GPU: исключает аллокацию в hot-path.
+        self.register_buffer(
+            "domain_input",
+            torch.zeros(self.n_astrocytes),
+        )
+
         # === ПЕРЕКРЫТИЕ ДОМЕНОВ ===
         self.use_overlap = overlap_sigma > 0
 
@@ -146,11 +154,12 @@ class AstrocyteLayer(nn.Module):
             # Матричное умножение: [n_exc] @ [n_exc, n_astro] = [n_astro]
             domain_input = spikes.float() @ self.domain_weights
         else:
-            # scatter_add суммирует спайки по индексам из domain_map
-            domain_input = torch.zeros(
-                self.n_astrocytes, device=spikes.device
-            )
-            domain_input.scatter_add_(0, self.domain_map, spikes)
+            # scatter_add суммирует спайки по индексам из domain_map.
+            # In-place обнуление + scatter_add по постоянному buffer'у —
+            # ноль аллокаций в hot-path (важно для GPU).
+            self.domain_input.zero_()
+            self.domain_input.scatter_add_(0, self.domain_map, spikes)
+            domain_input = self.domain_input
 
         # Шаг 2: Ток от gap junctions (связь с соседями)
         j_gap = self._gap_junction_current()

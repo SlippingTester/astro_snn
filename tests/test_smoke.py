@@ -86,6 +86,67 @@ def test_fast_smoke():
     )
 
 
+@pytest.mark.gpu
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA not available")
+def test_gpu_smoke():
+    """Регрессия на GPU: детерминизм + близость к CPU.
+
+    Проверяет:
+    1. Что модель корректно работает на GPU без device mismatch errors.
+    2. Что два прогона на GPU с одним seed дают идентичные результаты.
+    3. Что результаты GPU близки к CPU в пределах 1e-5 (float32).
+    4. Что спайки на GPU и CPU точно совпадают (целочисленные пороги).
+    """
+    config = load_config(BASELINE_CFG)
+    n_input = config["architecture"]["n_input"]
+
+    # Детерминированный вход (тот же что в test_fast_smoke)
+    input_spikes = torch.zeros(1000, n_input)
+    input_spikes[::10, 0] = 1.0
+
+    # Два прогона на GPU
+    torch.manual_seed(42)
+    net_gpu_1 = ACMSNNNetwork(config).to('cuda:0')
+    history_gpu_1 = net_gpu_1.run(input_spikes.to('cuda:0'), learn=True)
+
+    torch.manual_seed(42)
+    net_gpu_2 = ACMSNNNetwork(config).to('cuda:0')
+    history_gpu_2 = net_gpu_2.run(input_spikes.to('cuda:0'), learn=True)
+
+    # Проверка детерминизма GPU
+    v_diff = (
+        history_gpu_1["exc_v"] - history_gpu_2["exc_v"]
+    ).abs().max().item()
+    assert v_diff < 1e-9, f"GPU non-deterministic: max v diff = {v_diff}"
+
+    spikes_diff = (
+        history_gpu_1["exc_spikes"] - history_gpu_2["exc_spikes"]
+    ).abs().max().item()
+    assert spikes_diff == 0, f"GPU non-deterministic spikes: diff = {spikes_diff}"
+
+    # Сравнение с CPU
+    torch.manual_seed(42)
+    net_cpu = ACMSNNNetwork(config)
+    history_cpu = net_cpu.run(input_spikes, learn=True)
+
+    v_cpu_gpu_diff = (
+        history_gpu_1["exc_v"].cpu() - history_cpu["exc_v"]
+    ).abs().max().item()
+    assert v_cpu_gpu_diff < 1e-5, (
+        f"GPU diverges from CPU: max v diff = {v_cpu_gpu_diff}. "
+        f"Expected < 1e-5 for float32."
+    )
+
+    # Спайки должны совпадать точно (целочисленные пороги)
+    spikes_cpu_gpu_diff = (
+        history_gpu_1["exc_spikes"].cpu() - history_cpu["exc_spikes"]
+    ).abs().max().item()
+    assert spikes_cpu_gpu_diff == 0, (
+        f"Spike counts diverge between CPU and GPU: diff = {spikes_cpu_gpu_diff}. "
+        f"This may indicate a bug in spike threshold logic on GPU."
+    )
+
+
 @pytest.mark.regression
 @pytest.mark.slow
 def test_full_regression():

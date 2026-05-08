@@ -19,6 +19,10 @@
 # ACM-SNN: Baseline configuration
 # ============================================================
 
+# --- Runtime ---
+runtime:
+  device: 'auto'   # 'auto' | 'cpu' | 'cuda' | 'cuda:0' и т. п.
+
 # --- Параметры симуляции ---
 simulation:
   dt: 0.1           # мс — шаг интегрирования

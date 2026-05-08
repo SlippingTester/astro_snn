@@ -25,6 +25,7 @@ import torch
 
 from network.acm_snn import ACMSNNNetwork
 from utils.config import load_config
+from utils.device import resolve_device
 
 BASELINE_CFG = ROOT / "configs" / "baseline.yaml"
 BASELINE_JSON = ROOT / "baseline_metrics.json"
@@ -55,9 +56,16 @@ def generate_switching_input(n_steps, n_input, dt, stim_steps_per_pattern):
     return input_spikes
 
 
-def run_one_network(config, input_spikes):
-    """Создать сеть из конфига, прогнать вход, вернуть (history, network)."""
+def run_one_network(config, input_spikes, device=None):
+    """Создать сеть из конфига, прогнать вход, вернуть (history, network).
+
+    Если задан `device`, сеть и входы переезжают на это устройство перед
+    прогоном; постобработка (за пределами этой функции) остаётся на CPU.
+    """
     net = ACMSNNNetwork(config)
+    if device is not None:
+        net = net.to(device)
+        input_spikes = input_spikes.to(device)
     history = net.run(input_spikes, learn=True)
     return history, net
 
@@ -127,6 +135,9 @@ def run_canonical(seed=42, _return_history=False):
     n_exc = config["architecture"]["n_excitatory"]
     n_inh = config["architecture"]["n_inhibitory"]
 
+    device = resolve_device(config.get("runtime", {}).get("device", "auto"))
+    print(f"[INFO] Using device: {device}")
+
     duration_ms = 40000.0
     n_steps = int(duration_ms / dt)
     stim_steps = int(10000.0 / dt)
@@ -140,14 +151,14 @@ def run_canonical(seed=42, _return_history=False):
     # Шаг 2: ACM-SNN (gamma из конфига = 2.0)
     cfg_acm = copy.deepcopy(config)
     torch.manual_seed(seed)
-    hist_acm, net_acm = run_one_network(cfg_acm, input_spikes)
+    hist_acm, net_acm = run_one_network(cfg_acm, input_spikes, device=device)
     metrics_acm = compute_metrics(hist_acm, net_acm, n_exc, n_inh, n_steps, dt)
 
     # Шаг 3: SNN baseline (единственное отличие — gamma=0)
     cfg_snn = copy.deepcopy(config)
     cfg_snn["astrocytes"]["gamma"] = 0.0
     torch.manual_seed(seed)
-    hist_snn, net_snn = run_one_network(cfg_snn, input_spikes)
+    hist_snn, net_snn = run_one_network(cfg_snn, input_spikes, device=device)
     metrics_snn = compute_metrics(hist_snn, net_snn, n_exc, n_inh, n_steps, dt)
 
     t_end = time.perf_counter()
@@ -269,7 +280,7 @@ def _plot_all(extra):
         (hist_acm, "ACM-SNN (γ=2.0)"), (hist_snn, "SNN baseline (γ=0.0)")
     ]):
         sp_t, sp_id = torch.where(hist["exc_spikes"] > 0)
-        axes1[col].scatter(sp_t.numpy() * dt, sp_id.numpy(),
+        axes1[col].scatter(sp_t.cpu().numpy() * dt, sp_id.cpu().numpy(),
                            s=0.3, color="#0F6E56", marker="|", linewidths=0.2)
         axes1[col].set_ylabel("Нейрон E")
         axes1[col].set_title(label)
@@ -290,7 +301,7 @@ def _plot_all(extra):
     ]):
         ca = hist["ca"]
         for i in range(ca.shape[1]):
-            axes2[col].plot(time_ms, ca[:, i].numpy(), linewidth=0.8,
+            axes2[col].plot(time_ms, ca[:, i].cpu().numpy(), linewidth=0.8,
                             alpha=0.6, color=color)
         axes2[col].axhline(y=0.3, color="#A32D2D", linestyle="--",
                            linewidth=0.8, label="Порог")
@@ -325,8 +336,8 @@ def _plot_all(extra):
     fig6, axes6 = plt.subplots(1, 2, figsize=(14, 5))
     fig6.suptitle("Распределение базовых весов E→E после обучения", fontsize=14)
     mask_ee = net_acm.syn_exc_exc.mask.bool()
-    w_acm = net_acm.syn_exc_exc.w_base[mask_ee].numpy()
-    w_snn = net_snn.syn_exc_exc.w_base[mask_ee].numpy()
+    w_acm = net_acm.syn_exc_exc.w_base[mask_ee].cpu().numpy()
+    w_snn = net_snn.syn_exc_exc.w_base[mask_ee].cpu().numpy()
     w_lo = min(w_acm.min(), w_snn.min())
     w_hi = max(w_acm.max(), w_snn.max())
     bins = np.linspace(w_lo, w_hi, 60)
