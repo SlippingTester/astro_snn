@@ -22,7 +22,6 @@ results_archive/
 *.h5
 *.png
 *.svg
-*.pdf
 *.pt
 *.pth
 *.npz
