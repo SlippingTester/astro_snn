@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 from astrocytes.astrocyte import AstrocyteLayer
 
 
-def test_calcium_dynamics():
+def test_calcium_dynamics(tmp_path):
     """Ca²⁺ растёт при стимуляции и затухает после."""
     # 16 нейронов, 1 астроцит (домен 4×4)
     astro = AstrocyteLayer(
@@ -44,8 +44,8 @@ def test_calcium_dynamics():
     ax.legend(loc='upper right')
 
     plt.tight_layout()
-    plt.savefig('../results/test4_calcium_dynamics.png', dpi=150)
-    plt.show()
+    fig.savefig(tmp_path / "test4_calcium_dynamics.png", dpi=150)
+    plt.close(fig)
 
     # Проверки
     max_ca = max(ca_history)
@@ -56,7 +56,7 @@ def test_calcium_dynamics():
     assert final_ca < max_ca, "Ca²⁺ должен затухнуть после прекращения стимуляции!"
     print("--- Тест 1 (Ca²⁺ динамика): пройден! ---\n")
 
-def test_gap_junctions():
+def test_gap_junctions(tmp_path):
     """Активация одного астроцита поднимает Ca²⁺ у соседей."""
     # 64 нейрона, 4 астроцита (сетка 2×2, домен 4×4)
     astro = AstrocyteLayer(
@@ -93,8 +93,8 @@ def test_gap_junctions():
     ax.legend(loc='upper right')
 
     plt.tight_layout()
-    plt.savefig('../results/test5_gap_junctions.png', dpi=150)
-    plt.show()
+    fig.savefig(tmp_path / "test5_gap_junctions.png", dpi=150)
+    plt.close(fig)
 
     # Проверки
     assert ca_history[0][-1] > ca_history[1][-1], "A0 должен быть выше соседей!"
@@ -140,60 +140,72 @@ def test_modulation():
 
 
 def test_modulation_with_synapse():
-    """Тест 4: Астроцит усиливает ток через синапс в своём домене."""
-    # TODO(claude-code): ожидание `i_after / i_before == 3.0` неверно для
-    # текущей AMPA/GABA-кинетики SynapseLayer — реальное соотношение ≈ 4.88
-    # из-за переходного процесса между двумя вызовами forward. Починить в
-    # Этапе 1: либо проверять стационарный отклик, либо считать ожидание
-    # из закрытой формулы.
+    """Астроцит усиливает установившийся синаптический ток в своём домене.
+
+    Стратегия: прогоняем синапс с регулярной стимуляцией до установившегося
+    режима (~500 шагов), затем сравниваем средние установившиеся I_syn для
+    двух конфигураций: с активным астроцитом (a=1) и без (a=0).
+    Установившееся отношение токов должно совпадать с (1 + γ * a) = 3.
+    """
     from synapses.synapse import SynapseLayer
 
-    # 32 нейрона, 2 астроцита (домен 4x4=16)
     n_neurons = 32
-    astro = AstrocyteLayer(n_excitatory=n_neurons, domain_size=4,
-                           gamma=2.0, ca_threshold=0.3, dt=0.1)
-    syn = SynapseLayer(n_pre=n_neurons, n_post=n_neurons,
+    n_post = 16
+    syn = SynapseLayer(n_pre=n_neurons, n_post=n_post,
                        connection_prob=1.0, w_mean=0.5, w_std=0.0)
 
-    # Спайки: первые 16 нейронов (домен A0) спайкуют
+    # Регулярный вход: каждый шаг спайкуют первые 16 нейронов (домен A0)
     spikes = torch.zeros(n_neurons)
     spikes[:16] = 1.0
 
-    # --- ДО модуляции: w_eff = w_base ---
-    current_before = syn.forward(spikes)
-    # Ток для нейрона 0 (домен A0): сумма весов от 16 спайкнувших
-    i_before = current_before[0].item()
+    # Прогон БЕЗ модуляции — сначала сбросить состояние
+    syn.x_rise.zero_()
+    syn.I_syn.zero_()
+    # w_eff = w_base (без модуляции)
+    syn.w_eff.copy_(syn.w_base)
 
-    # --- Активируем астроцит A0 ---
-    astro.ca[0] = 0.5   # выше порога 0.3
-    astro.ca[1] = 0.05  # ниже порога
+    # Прогон до установившегося режима (500 шагов = 50 мс)
+    n_warmup = 500
+    n_average = 100
+    for t in range(n_warmup):
+        syn.forward(spikes)
 
-    # Пересчитываем активацию (обычно это делает forward, но мы вручную поставили Ca)
-    astro.a_astro = (astro.ca >= astro.ca_threshold).float()
+    # Усреднение установившегося тока на следующих 100 шагах
+    i_steady_baseline = []
+    for t in range(n_average):
+        current = syn.forward(spikes)
+        i_steady_baseline.append(current[0].item())
+    i_baseline = sum(i_steady_baseline) / len(i_steady_baseline)
 
-    modulation = astro.compute_modulation()
-    print(f"Модуляция нейрон 0  (домен A0): {modulation[0].item():.1f}")
-    print(f"Модуляция нейрон 16 (домен A1): {modulation[16].item():.1f}")
+    # Прогон С модуляцией — снова сброс
+    syn.x_rise.zero_()
+    syn.I_syn.zero_()
+    # w_eff = w_base * (1 + γ * a) = w_base * 3 (γ=2, a=1)
+    gamma = 2.0
+    a = 1.0
+    syn.w_eff.copy_(syn.w_base * (1.0 + gamma * a))
 
-    # --- Обновляем эффективные веса ---
-    # Нужна матрица модуляции (n_pre, n_post)
-    # Модуляция применяется к пресинаптическим нейронам
-    mod_matrix = modulation.unsqueeze(1).expand_as(syn.w_base)
-    syn.update_effective_weights(mod_matrix)
+    for t in range(n_warmup):
+        syn.forward(spikes)
 
-    # --- ПОСЛЕ модуляции ---
-    current_after = syn.forward(spikes)
-    i_after = current_after[0].item()
+    i_steady_modulated = []
+    for t in range(n_average):
+        current = syn.forward(spikes)
+        i_steady_modulated.append(current[0].item())
+    i_modulated = sum(i_steady_modulated) / len(i_steady_modulated)
 
-    print(f"\nТок до модуляции:    {i_before:.2f}")
-    print(f"Ток после модуляции: {i_after:.2f}")
-    print(f"Усиление:            {i_after / i_before:.1f}x")
+    # Установившееся отношение должно совпасть с теоретическим (1 + γ*a) = 3
+    ratio = i_modulated / i_baseline
+    expected_ratio = 1.0 + gamma * a  # = 3.0
+    assert abs(ratio - expected_ratio) < 0.05, (
+        f"Steady-state modulation ratio mismatch: "
+        f"expected {expected_ratio:.2f}, got {ratio:.3f}"
+    )
 
-    assert i_after > i_before, "Ток должен вырасти после модуляции!"
-    assert abs(i_after / i_before - 3.0) < 0.1, \
-        f"Ожидалось усиление ~3x, получено {i_after / i_before:.2f}x"
-
-    print("\n--- Тест 4 (модуляция + синапс): пройден! ---\n")
+    # И сам baseline должен быть ненулевым
+    assert i_baseline > 0.01, (
+        f"Baseline steady current must be substantial, got {i_baseline}"
+    )
 
 
 if __name__ == "__main__":

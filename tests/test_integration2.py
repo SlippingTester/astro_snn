@@ -82,7 +82,7 @@ def run_and_analyze(net, input_spikes, dt, n_exc, n_inh, title, ax_row):
     }
 
 
-def test_full_network():
+def test_full_network(tmp_path):
     print("=" * 60)
     print("ИНТЕГРАЦИОННЫЙ ТЕСТ v2: два режима входа")
     print("=" * 60)
@@ -125,8 +125,8 @@ def test_full_network():
     axes[1][2].set_xlabel('Время (мс)')
 
     plt.tight_layout()
-    plt.savefig('../results/test6_full_network.png', dpi=150)
-    plt.show()
+    fig.savefig(tmp_path / "test6_full_network.png", dpi=150)
+    plt.close(fig)
 
     # === Проверки ===
     assert result_det["e_rate"] > 0 or result_pois["e_rate"] > 0, \
