@@ -280,7 +280,7 @@ class ACMSNNNetwork(nn.Module):
             "inh_spikes": inh_spikes,
             "exc_v": self.exc_neurons.v.clone(),
             "ca": self.astrocytes.ca.clone(),
-            "w_eff_mean": self.syn_exc_exc.w_eff.mean().item(),
+            "w_eff_mean": self.syn_exc_exc.w_eff.mean(),  # 0-d тензор, .item() отложен в run()
         }
 
     def run(
@@ -323,6 +323,12 @@ class ACMSNNNetwork(nn.Module):
             history["exc_v"].append(result["exc_v"])
             history["ca"].append(result["ca"])
             history["w_eff_mean"].append(result["w_eff_mean"])
+
+        # Конвертация скалярных тензоров w_eff_mean в Python-float после цикла.
+        # Один torch.stack + один .tolist() вместо n_steps синхронизаций .item()
+        # в hot-path step(). Публичный API history["w_eff_mean"] остаётся list[float]
+        # (см. потребители в tests/test_integration*.py и experiments/param_sweep*.py).
+        history["w_eff_mean"] = torch.stack(history["w_eff_mean"]).tolist()
 
         # Преобразуем списки тензоров в стопки для удобства анализа
         history["exc_spikes"] = torch.stack(history["exc_spikes"])  # (n_steps, n_exc)
