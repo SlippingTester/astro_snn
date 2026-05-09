@@ -6,7 +6,13 @@
 См. ``ТЗ_Мониторинг_Волна1.md`` и ``monitoring/README.md``.
 """
 
+from monitoring.monitor import NetworkMonitor, get_phase_at_step
 from monitoring.ring_buffer import RingBuffer
 from monitoring.welford import WelfordAccumulator
 
-__all__ = ["RingBuffer", "WelfordAccumulator"]
+__all__ = [
+    "NetworkMonitor",
+    "RingBuffer",
+    "WelfordAccumulator",
+    "get_phase_at_step",
+]
