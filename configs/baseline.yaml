@@ -23,6 +23,17 @@
 runtime:
   device: 'auto'   # 'auto' | 'cpu' | 'cuda' | 'cuda:0' и т. п.
 
+# --- Система мониторинга (Этап 1.5) ---
+# По умолчанию выключено — нулевой overhead для baseline и стендов НИР.
+# Включается явно в эксперименте:
+#     config["monitoring"]["enabled"] = True
+monitoring:
+  enabled: false
+  buffer_size: 1000
+  record_voltage: true
+  record_isi: true
+  snapshot_path: null
+
 # --- Параметры симуляции ---
 simulation:
   dt: 0.1           # мс — шаг интегрирования

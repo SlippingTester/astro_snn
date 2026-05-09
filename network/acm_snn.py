@@ -16,6 +16,7 @@ from neurons.lif import LIFNeuronLayer
 from synapses.synapse import SynapseLayer
 from astrocytes.astrocyte import AstrocyteLayer
 from learning.stdp import STDPLearner
+from monitoring.monitor import NetworkMonitor
 from utils.config import load_config, get_nested
 
 
@@ -199,6 +200,15 @@ class ACMSNNNetwork(nn.Module):
         self.register_buffer("exc_spikes_prev", torch.zeros(n_exc))
         self.register_buffer("inh_spikes_prev", torch.zeros(n_inh))
 
+        # --- Этап 1.5: счётчик шагов и текущая фаза для мониторинга ---
+        # _step_counter — буфер (long), передаётся в monitor.update() как
+        # тензор; .item() выполняется только внутри update() при enabled=True.
+        self.register_buffer("_step_counter", torch.zeros(1, dtype=torch.long))
+        self._current_phase: str = "unknown"
+
+        # --- Этап 1.5: мониторинг. По умолчанию enabled=False (нулевой overhead). ---
+        self.monitor = NetworkMonitor(self.config)
+
         # --- Убираем аутапсы в E→E (Заметка 4) ---
         self.syn_exc_exc.mask.fill_diagonal_(0.0)
 
@@ -213,6 +223,23 @@ class ACMSNNNetwork(nn.Module):
         self.syn_exc_exc.reset_state()
         self.syn_exc_inh.reset_state()
         self.syn_inh_exc.reset_state()
+        # Этап 1.5: счётчик шагов и фаза.
+        self._step_counter.zero_()
+        self._current_phase = "unknown"
+
+    def set_phase(self, name: str) -> None:
+        """Пометить начало новой фазы эксперимента.
+
+        Записывает событие ``phase_start:<name>`` в ``self.monitor.events``,
+        если монитор уже создан. ``.item()`` для получения номера шага —
+        одна синхронизация на смену фазы (фазы меняются редко).
+        """
+        self._current_phase = name
+        if hasattr(self, "monitor"):
+            self.monitor.mark_event(
+                f"phase_start:{name}",
+                int(self._step_counter.item()),
+            )
 
     def step(
             self,
@@ -234,6 +261,10 @@ class ACMSNNNetwork(nn.Module):
             Словарь с ключами: 'exc_spikes', 'inh_spikes',
             'exc_v', 'ca', 'w_eff_mean'.
         """
+        # === 0. Этап 1.5: счётчик шагов для мониторинга. ===
+        # In-place: буфер ``_step_counter`` (1,)-long. Без .item().
+        self._step_counter += 1
+
         # === 1. Собираем токи для возбуждающих нейронов ===
         i_exc = (
                 self.syn_input_exc.forward(input_spikes)  # от входа
@@ -276,6 +307,22 @@ class ACMSNNNetwork(nn.Module):
         # без аллокации нового тензора и без rebind атрибута Module._buffers.
         self.exc_spikes_prev.copy_(exc_spikes)
         self.inh_spikes_prev.copy_(inh_spikes)
+
+        # === 8. Этап 1.5: мониторинг. ===
+        # При monitoring.enabled=False — ранний return внутри update(),
+        # нулевой overhead. step передаётся как тензор: .item() выполняется
+        # только при enabled=True (одна синхронизация на шаг).
+        self.monitor.update({
+            "exc_spikes": exc_spikes,
+            "inh_spikes": inh_spikes,
+            "exc_v": self.exc_neurons.v,
+            "ca": self.astrocytes.ca,
+            "a_astro": self.astrocytes.a_astro,
+            "w_eff": self.syn_exc_exc.w_eff,
+            "w_base": self.syn_exc_exc.w_base,
+            "step_tensor": self._step_counter,
+            "phase": self._current_phase,
+        })
 
         return {
             "exc_spikes": exc_spikes,
