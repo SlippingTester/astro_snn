@@ -6,6 +6,7 @@
 См. ``ТЗ_Мониторинг_Волна1.md`` и ``monitoring/README.md``.
 """
 
+from monitoring.ring_buffer import RingBuffer
 from monitoring.welford import WelfordAccumulator
 
-__all__ = ["WelfordAccumulator"]
+__all__ = ["RingBuffer", "WelfordAccumulator"]
