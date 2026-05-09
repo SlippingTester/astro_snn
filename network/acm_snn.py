@@ -272,13 +272,21 @@ class ACMSNNNetwork(nn.Module):
             self.syn_exc_exc.clamp_weights()
 
         # === 7. Сохраняем спайки для следующего шага ===
-        self.exc_spikes_prev = exc_spikes.clone()
-        self.inh_spikes_prev = inh_spikes.clone()
+        # In-place .copy_() в зарегистрированный buffer (см. __init__ L199-200):
+        # без аллокации нового тензора и без rebind атрибута Module._buffers.
+        self.exc_spikes_prev.copy_(exc_spikes)
+        self.inh_spikes_prev.copy_(inh_spikes)
 
         return {
             "exc_spikes": exc_spikes,
             "inh_spikes": inh_spikes,
+            # .clone() обязателен: LIFNeuronLayer.forward L94 делает self.v += dv*active
+            # in-place. Без клона все элементы history["exc_v"] после цикла указывали бы
+            # на финальное состояние буфера. Per-step аллокация снимается на Этапе 4
+            # через pre-allocated history.
             "exc_v": self.exc_neurons.v.clone(),
+            # .clone() обязателен: AstrocyteLayer.forward L164 делает self.ca += d_ca
+            # in-place. Аналогично exc_v.
             "ca": self.astrocytes.ca.clone(),
             "w_eff_mean": self.syn_exc_exc.w_eff.mean(),  # 0-d тензор, .item() отложен в run()
         }
