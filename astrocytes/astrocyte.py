@@ -63,6 +63,9 @@ class AstrocyteLayer(nn.Module):
         g_max: float = 0.05,
         k_half: float = 0.1,
         overlap_sigma: float = 0.0,
+        use_mgluR: bool = False,
+        tau_rise_ms: float = 500.0,
+        tau_decay_ms: float = 2000.0,
     ) -> None:
         super().__init__()
         self.domain_size = domain_size
@@ -78,6 +81,9 @@ class AstrocyteLayer(nn.Module):
         self.dynamic_gap = dynamic_gap
         self.g_max = g_max
         self.k_half = k_half
+        self.use_mgluR = use_mgluR
+        self.tau_rise_ms = tau_rise_ms
+        self.tau_decay_ms = tau_decay_ms
 
         # Количество астроцитов: ceil(n_excitatory / domain_size²)
         neurons_per_domain = domain_size * domain_size
@@ -132,9 +138,53 @@ class AstrocyteLayer(nn.Module):
         self.register_buffer("degree", adj.sum(dim=1))  # кол-во соседей у каждого
         self.register_buffer("a_astro", torch.zeros(self.n_astrocytes))
 
+        # === Этап 5: mGluR-кинетика ===
+        # Дополнительный буфер rise-переменной двойной экспоненты. Регистрируем
+        # только при use_mgluR=True, чтобы не плодить нулевой тензор в рантайме
+        # экспериментов НИР, читающих default_config2.yaml (use_mgluR=false).
+        if use_mgluR:
+            self.register_buffer(
+                "x_rise",
+                torch.zeros(self.n_astrocytes),
+            )
+
     def reset_state(self) -> None:
         self.ca.fill_(self.ca_base)
         self.a_astro.zero_()
+        if self.use_mgluR:
+            self.x_rise.zero_()
+
+    def _update_mgluR(self) -> torch.Tensor:
+        """Двойная экспонента mGluR-каскада.
+
+        Источник возбуждения — бинарный сигнал «Ca²⁺ ≥ порога» (тот же, что
+        в Heaviside-варианте). Отличие — в кинетике отклика: мгновенная
+        функция заменена на двойную экспоненту с константами τ_rise (быстрая
+        фаза подъёма) и τ_decay (медленный спад).
+
+        Уравнения (явный Эйлер):
+            x_rise(t+dt) = x_rise(t)·(1 − dt/τ_rise) + source(t)·dt
+            a_astro(t+dt) = a_astro(t)·(1 − dt/τ_decay)
+                          + (x_rise(t+dt) / τ_rise)·dt
+
+        Численная устойчивость: при dt = 0.1 мс и τ ∈ {500, 2000} мс
+        отношение dt/τ ∈ {2e-4, 5e-5} — запас 4 порядка от границы
+        стабильности явного Эйлера.
+
+        Returns
+        -------
+        torch.Tensor
+            Новое значение ``a_astro``, форма (n_astrocytes,).
+        """
+        source = (self.ca >= self.ca_threshold).float()
+        # x_rise обновляется in-place в зарегистрированный buffer
+        self.x_rise.mul_(1.0 - self.dt / self.tau_rise_ms).add_(source * self.dt)
+        # a_astro: rebind-стиль (по согласованию с существующими ветками)
+        a_new = (
+            self.a_astro * (1.0 - self.dt / self.tau_decay_ms)
+            + (self.x_rise / self.tau_rise_ms) * self.dt
+        )
+        return a_new
 
     def forward(self, spikes: torch.Tensor) -> torch.Tensor:
         """Один шаг обновления Ca²⁺-динамики.
@@ -173,7 +223,17 @@ class AstrocyteLayer(nn.Module):
         self.ca += d_ca
 
         # Шаг 4: Вычисление активации (один раз, сохраняем)
-        if self.use_sigmoid:
+        # Порядок ветвей: mGluR > sigmoid > Heaviside. Если включён mGluR,
+        # остальные опции игнорируются (двухтаймскейльная кинетика —
+        # независимая физика модели, см. Этап 5 ВКР).
+        if self.use_mgluR:
+            a_new = self._update_mgluR()
+            # .copy_() в зарегистрированный buffer — улучшение по принципу
+            # Этапа 2 (без аллокации и rebind атрибута Module._buffers).
+            # Существующие ветки sigmoid/Heaviside остаются с rebind: их
+            # не трогаем (запрет «попутных» оптимизаций).
+            self.a_astro.copy_(a_new)
+        elif self.use_sigmoid:
             self.a_astro = torch.sigmoid(self.sigmoid_slope * (self.ca - self.ca_threshold))
         else:
             self.a_astro = (self.ca >= self.ca_threshold).float()

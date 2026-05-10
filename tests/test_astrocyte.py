@@ -208,6 +208,118 @@ def test_modulation_with_synapse():
     )
 
 
+# ====================================================================
+# Этап 5: тесты mGluR-кинетики
+# ====================================================================
+
+
+def _make_isolated_astrocyte(use_mgluR=False, tau_rise_ms=500.0,
+                              tau_decay_ms=2000.0, **overrides):
+    """Изолированный AstrocyteLayer с одним астроцитом (домен 4×4)."""
+    defaults = {
+        'n_excitatory': 16,
+        'domain_size': 4,
+        'tau_ca': 3000.0,
+        'ca_base': 0.05,
+        'ca_threshold': 0.3,
+        'alpha': 0.1,
+        'gamma': 2.0,
+        'g_gap': 0.0,
+        'use_sigmoid': False,
+        'dt': 0.1,
+        'use_mgluR': use_mgluR,
+        'tau_rise_ms': tau_rise_ms,
+        'tau_decay_ms': tau_decay_ms,
+    }
+    defaults.update(overrides)
+    return AstrocyteLayer(**defaults)
+
+
+def test_mgluR_kinetics_shape():
+    """mGluR: импульс Ca²⁺ → a_astro нарастает, достигает пика во временном
+    окне 800–1100 мс, затухает экспоненциально с τ_decay.
+
+    Аналитически: t_peak = τ_r·τ_d / (τ_d − τ_r) · ln(τ_d / τ_r) ≈ 924 мс.
+    """
+    astro = _make_isolated_astrocyte(use_mgluR=True, tau_rise_ms=500.0,
+                                      tau_decay_ms=2000.0)
+
+    n_pulse_steps = 100      # 10 мс импульса
+    n_observe_steps = 50000   # 5 секунд наблюдения
+
+    a_history = []
+    for t in range(n_pulse_steps + n_observe_steps):
+        if t < n_pulse_steps:
+            astro.ca.fill_(astro.ca_threshold + 0.1)
+        else:
+            astro.ca.fill_(0.0)
+
+        a_new = astro._update_mgluR()
+        astro.a_astro.copy_(a_new)
+        a_history.append(astro.a_astro[0].item())
+
+    a_history = torch.tensor(a_history)
+
+    # 1. Нарастание после старта импульса
+    assert a_history[100] > a_history[0], (
+        f"a_astro must grow during pulse: a[0]={a_history[0]}, "
+        f"a[100]={a_history[100]}"
+    )
+
+    # 2. Пик во временном окне 8000–11000 шагов (800–1100 мс)
+    peak_idx = int(a_history.argmax().item())
+    peak_value = float(a_history.max().item())
+    assert 8000 < peak_idx < 11000, (
+        f"Peak time mismatch: expected ~9240 steps for τ_rise=500, "
+        f"τ_decay=2000; got peak at step {peak_idx}"
+    )
+    assert peak_value > 0.0, f"Peak must be positive, got {peak_value}"
+
+    # 3. Экспоненциальное затухание после пика
+    # На отрезке t ≫ t_peak: a_astro ∝ exp(−t / τ_decay).
+    # a[20000] / a[40000] ≈ exp(20000·0.1 / 2000) = exp(1) ≈ 2.72.
+    if a_history[40000].item() > 1e-10:
+        ratio = a_history[20000].item() / a_history[40000].item()
+        assert 2.0 < ratio < 3.5, (
+            f"Decay ratio mismatch: expected ~2.72 (e^1), got {ratio}"
+        )
+
+
+def test_mgluR_disabled_fallback_to_heaviside():
+    """При use_mgluR=False поведение совпадает с Heaviside-вариантом."""
+    astro = _make_isolated_astrocyte(use_mgluR=False, use_sigmoid=False)
+    astro.ca.fill_(astro.ca_threshold + 0.1)
+
+    spikes_zero = torch.zeros(astro.domain_size * astro.domain_size)
+    a = astro.forward(spikes_zero)
+
+    assert a[0].item() == 1.0, (
+        f"Heaviside fallback expected a=1.0, got {a[0].item()}"
+    )
+
+
+def test_mgluR_buffers_reset():
+    """После reset_state() x_rise и a_astro обнуляются."""
+    astro = _make_isolated_astrocyte(use_mgluR=True)
+
+    astro.ca.fill_(astro.ca_threshold + 0.1)
+    for _ in range(1000):
+        a_new = astro._update_mgluR()
+        astro.a_astro.copy_(a_new)
+
+    assert astro.x_rise.abs().max() > 0, "x_rise must accumulate"
+    assert astro.a_astro.abs().max() > 0, "a_astro must accumulate"
+
+    astro.reset_state()
+
+    assert astro.x_rise.abs().max() == 0, (
+        "x_rise must be zeroed after reset_state"
+    )
+    assert astro.a_astro.abs().max() == 0, (
+        "a_astro must be zeroed after reset_state"
+    )
+
+
 if __name__ == "__main__":
     test_calcium_dynamics()
     test_gap_junctions()

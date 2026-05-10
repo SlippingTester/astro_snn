@@ -164,6 +164,8 @@ class ACMSNNNetwork(nn.Module):
         # --- Астроциты ---
         astro_cfg = get_nested(cfg, "astrocytes", default={})
         domain_size = get_nested(cfg, "architecture", "astrocyte_domain_size", default=4)
+        # Этап 5: mGluR-секция (fail-safe дефолт — выключено).
+        mgluR_cfg = get_nested(cfg, "mgluR", default={})
 
         self.astrocytes = AstrocyteLayer(
             n_excitatory=n_exc,
@@ -181,6 +183,9 @@ class ACMSNNNetwork(nn.Module):
             sigmoid_slope=astro_cfg.get("sigmoid_slope", 10.0),
             dt=dt,
             overlap_sigma=astro_cfg.get("overlap_sigma", 0.0),
+            use_mgluR=mgluR_cfg.get("use_mgluR", False),
+            tau_rise_ms=mgluR_cfg.get("tau_rise_ms", 500.0),
+            tau_decay_ms=mgluR_cfg.get("tau_decay_ms", 2000.0),
         )
 
         # --- STDP ---
