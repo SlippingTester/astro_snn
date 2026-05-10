@@ -80,6 +80,15 @@ astrocytes:
     dynamic_gap: false    # переключатель: false = старая модель, true = новая
     k_half: 0.1           # константа полунасыщения для динамических gap junctions
 
+# --- mGluR-кинетика (Этап 5) ---
+# По умолчанию выключено в default-конфиге для обратной совместимости со
+# стендами НИР (experiments/param_sweep*.py и др.), которые читают этот
+# конфиг. Включается явно в baseline.yaml для canonical-эксперимента.
+mgluR:
+  use_mgluR: false
+  tau_rise_ms: 500.0
+  tau_decay_ms: 2000.0
+
 # --- STDP ---
 stdp:
   a_plus: 0.01        # амплитуда потенциации

@@ -101,6 +101,19 @@ astrocytes:
     dynamic_gap: true     # ДИНАМИЧЕСКАЯ проводимость (отличие: было false)
     k_half: 0.1           # константа полунасыщения для динамических gap junctions
 
+# --- mGluR-кинетика (Этап 5) ---
+# Заменяет мгновенную Heaviside-активацию астроцита на биологически
+# правдоподобную двойную экспоненту mGluR-каскада:
+#   x_rise(t+dt)  = x_rise(t)·(1 − dt/τ_rise) + source·dt
+#   a_astro(t+dt) = a_astro(t)·(1 − dt/τ_decay) + (x_rise / τ_rise)·dt
+# Параметры τ_rise=500 мс, τ_decay=2000 мс обоснованы литературным обзором
+# (Murphy-Royal 2023, Gordleeva 2025, Shen 2024) и Заметкой 4 НИР.
+# Аналитический пик двойной экспоненты — ~924 мс.
+mgluR:
+  use_mgluR: true
+  tau_rise_ms: 500.0
+  tau_decay_ms: 2000.0
+
 # --- STDP ---
 stdp:
   a_plus: 0.01        # амплитуда потенциации
