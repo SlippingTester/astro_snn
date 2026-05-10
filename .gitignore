@@ -17,7 +17,7 @@ env/
 Thumbs.db
 
 # Project artifacts
-results/
+results/*
 results_archive/
 *.h5
 *.png
@@ -25,6 +25,13 @@ results_archive/
 *.pt
 *.pth
 *.npz
+
+# Этап 5 — графики анализа mGluR для главы 3 ВКР.
+# Из общего правила results/* исключаем подкаталог (PNG для текста ВКР
+# должны быть в индексе git). HDF5-снапшоты по-прежнему gitignored.
+!results/etap_5_mgluR/
+!results/etap_5_mgluR/*.png
+results/etap_5_mgluR/*.h5
 
 # pytest
 .pytest_cache/
