@@ -155,17 +155,26 @@ class AstrocyteLayer(nn.Module):
             self.x_rise.zero_()
 
     def _update_mgluR(self) -> torch.Tensor:
-        """Двойная экспонента mGluR-каскада.
+        """Двойная экспонента mGluR-каскада, нормированная в [0, 1].
 
         Источник возбуждения — бинарный сигнал «Ca²⁺ ≥ порога» (тот же, что
         в Heaviside-варианте). Отличие — в кинетике отклика: мгновенная
         функция заменена на двойную экспоненту с константами τ_rise (быстрая
         фаза подъёма) и τ_decay (медленный спад).
 
-        Уравнения (явный Эйлер):
+        Уравнения (явный Эйлер с нормировкой 1/(τ_rise·τ_decay)):
             x_rise(t+dt) = x_rise(t)·(1 − dt/τ_rise) + source(t)·dt
             a_astro(t+dt) = a_astro(t)·(1 − dt/τ_decay)
-                          + (x_rise(t+dt) / τ_rise)·dt
+                          + x_rise(t+dt) · dt / (τ_rise · τ_decay)
+
+        Стационарное решение при source ≡ 1:
+            x_steady = τ_rise · source = τ_rise
+            a_steady = x_steady · τ_decay / (τ_rise · τ_decay) = source = 1
+
+        То есть `a_astro ∈ [0, 1]` — биологически осмысленная огибающая,
+        совместимая с прежней Heaviside-веткой по диапазону. Это отличает
+        реализацию от исходной формулы TASK v2 §B1.3, где a_astro в стационаре
+        стремился к τ_decay (≈ 2000), вызывая численный взрыв w_eff.
 
         Численная устойчивость: при dt = 0.1 мс и τ ∈ {500, 2000} мс
         отношение dt/τ ∈ {2e-4, 5e-5} — запас 4 порядка от границы
@@ -182,7 +191,7 @@ class AstrocyteLayer(nn.Module):
         # a_astro: rebind-стиль (по согласованию с существующими ветками)
         a_new = (
             self.a_astro * (1.0 - self.dt / self.tau_decay_ms)
-            + (self.x_rise / self.tau_rise_ms) * self.dt
+            + self.x_rise * self.dt / (self.tau_rise_ms * self.tau_decay_ms)
         )
         return a_new
 
