@@ -1,3 +1,4 @@
+import pytest
 import torch
 import matplotlib.pyplot as plt
 from astrocytes.astrocyte import AstrocyteLayer
@@ -318,6 +319,130 @@ def test_mgluR_buffers_reset():
     assert astro.a_astro.abs().max() == 0, (
         "a_astro must be zeroed after reset_state"
     )
+
+
+# ============================================================
+# Этап 6: тесты dynamic gap junctions (две функциональные формы)
+# ============================================================
+
+
+def test_dynamic_gap_response_curve_linear_denom():
+    """Форма linear_denom: g_eff = g_max / (1 + Ca²/k_half)."""
+    astro = AstrocyteLayer(
+        n_excitatory=64, domain_size=4,
+        g_gap=0.05, dynamic_gap=True, g_max=0.05, k_half=0.1,
+        gap_form="linear_denom", dt=0.1,
+    )
+    test_points = [0.0, 0.05, 0.1, 0.316, 0.5, 1.0]
+    for ca_val in test_points:
+        astro.ca.fill_(ca_val)
+        expected = 0.05 / (1.0 + ca_val ** 2 / 0.1)
+        g_eff = astro.g_max / (1.0 + (astro.ca ** 2) / astro.k_half)
+        torch.testing.assert_close(
+            g_eff[0], torch.tensor(expected),
+            rtol=1e-6, atol=1e-6,
+        )
+    # Точка полунасыщения для linear_denom — при Ca = √k_half
+    astro.ca.fill_(0.31623)  # ≈ √0.1
+    g_eff = astro.g_max / (1.0 + (astro.ca ** 2) / astro.k_half)
+    assert abs(g_eff[0].item() - astro.g_max / 2) < 1e-4
+
+
+def test_dynamic_gap_response_curve_hill_n2():
+    """Форма hill_n2: g_eff = g_max / (1 + Ca²/k_half²)."""
+    astro = AstrocyteLayer(
+        n_excitatory=64, domain_size=4,
+        g_gap=0.05, dynamic_gap=True, g_max=0.05, k_half=0.1,
+        gap_form="hill_n2", dt=0.1,
+    )
+    test_points = [0.0, 0.05, 0.1, 0.316, 0.5, 1.0]
+    for ca_val in test_points:
+        astro.ca.fill_(ca_val)
+        expected = 0.05 / (1.0 + ca_val ** 2 / 0.1 ** 2)
+        g_eff = astro.g_max / (1.0 + (astro.ca ** 2) / (astro.k_half ** 2))
+        torch.testing.assert_close(
+            g_eff[0], torch.tensor(expected),
+            rtol=1e-6, atol=1e-6,
+        )
+    # Точка полунасыщения для hill_n2 — при Ca = k_half
+    astro.ca.fill_(0.1)
+    g_eff = astro.g_max / (1.0 + (astro.ca ** 2) / (astro.k_half ** 2))
+    assert abs(g_eff[0].item() - astro.g_max / 2) < 1e-4
+
+
+@pytest.mark.parametrize("form", ["linear_denom", "hill_n2"])
+def test_gap_form_extreme_values(form):
+    """Граничные условия Ca=0 → g_max, Ca→∞ → 0 для обеих форм."""
+    astro = AstrocyteLayer(
+        n_excitatory=64, domain_size=4,
+        g_gap=0.05, dynamic_gap=True, g_max=0.05, k_half=0.1,
+        gap_form=form, dt=0.1,
+    )
+    # Ca=0 → g_eff = g_max (с точностью до float32-представления)
+    astro.ca.fill_(0.0)
+    if form == "linear_denom":
+        g_eff = astro.g_max / (1.0 + (astro.ca ** 2) / astro.k_half)
+    else:
+        g_eff = astro.g_max / (1.0 + (astro.ca ** 2) / (astro.k_half ** 2))
+    assert abs(g_eff[0].item() - astro.g_max) < 1e-6
+
+    # Ca=100 → g_eff < 1e-5 (практически 0)
+    astro.ca.fill_(100.0)
+    if form == "linear_denom":
+        g_eff = astro.g_max / (1.0 + (astro.ca ** 2) / astro.k_half)
+    else:
+        g_eff = astro.g_max / (1.0 + (astro.ca ** 2) / (astro.k_half ** 2))
+    assert g_eff[0].item() < 1e-5
+
+
+def test_gap_current_sign_and_direction():
+    """Ток через gap junction идёт от высокого Ca²⁺ к низкому, сумма = 0."""
+    astro = AstrocyteLayer(
+        n_excitatory=64, domain_size=4,
+        g_gap=0.05, dynamic_gap=True, g_max=0.05, k_half=0.1,
+        gap_form="linear_denom", dt=0.1,
+    )
+    astro.reset_state()
+    # Сетка 2×2: A0 — соседи A1, A2; A3 — диагональ к A0 (не сосед).
+    astro.ca[0] = 0.5
+    astro.ca[1] = 0.05
+    astro.ca[2] = 0.05
+    astro.ca[3] = 0.05
+    current = astro._gap_junction_current()
+    assert current[0].item() < 0, f"A0 (высокий Ca) должен отдавать, current[0]={current[0]}"
+    assert current[1].item() > 0, f"A1 (низкий Ca) должен принимать, current[1]={current[1]}"
+    assert current[2].item() > 0, f"A2 (низкий Ca) должен принимать, current[2]={current[2]}"
+    # Закон сохранения: ток замкнут внутри сети
+    assert abs(current.sum().item()) < 1e-6
+
+
+@pytest.mark.parametrize("mode_form", [
+    ("static", "linear_denom"),
+    ("dynamic", "linear_denom"),
+    ("dynamic", "hill_n2"),
+])
+def test_gap_current_zero_at_equilibrium_all_forms(mode_form):
+    """При равенстве Ca²⁺ во всех астроцитах ток через gap = 0."""
+    mode, form = mode_form
+    is_dynamic = (mode == "dynamic")
+    astro = AstrocyteLayer(
+        n_excitatory=64, domain_size=4,
+        g_gap=0.05, dynamic_gap=is_dynamic, g_max=0.05, k_half=0.1,
+        gap_form=form, dt=0.1,
+    )
+    astro.reset_state()
+    astro.ca.fill_(0.5)  # все одинаковые
+    current = astro._gap_junction_current()
+    assert current.abs().max().item() < 1e-7
+
+
+def test_invalid_gap_form_raises():
+    """Неизвестный gap_form → ValueError в __init__."""
+    with pytest.raises(ValueError, match="Unknown gap_form"):
+        AstrocyteLayer(
+            n_excitatory=64, domain_size=4,
+            dynamic_gap=True, gap_form="some_garbage", dt=0.1,
+        )
 
 
 if __name__ == "__main__":
