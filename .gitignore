@@ -39,6 +39,13 @@ results/etap_5_mgluR/*.h5
 !results/etap_5_a_test/*.json
 results/etap_5_a_test/*.h5
 
+# Этап 6 dynamic gap junctions — анализ и графики для главы 4 ВКР.
+# HDF5-истории не в git (слишком тяжёлые), JSON и PNG — в git.
+!results/etap_6_dyn_gap/
+!results/etap_6_dyn_gap/*.png
+!results/etap_6_dyn_gap/*.json
+results/etap_6_dyn_gap/*.h5
+
 # pytest
 .pytest_cache/
 

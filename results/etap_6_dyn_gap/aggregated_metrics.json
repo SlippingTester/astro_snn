@@ -1,0 +1,62 @@
+{
+  "seed": 42,
+  "duration_ms": 40000,
+  "steady_window_s": [
+    25.0,
+    30.0
+  ],
+  "total_wall_time_s": 1932.97,
+  "results": {
+    "linear_static": {
+      "e_rate_hz": 21.081640625,
+      "i_rate_hz": 28.398046875,
+      "ca_max": 0.6031211614608765,
+      "ca_mean_steady": 0.5654825568199158,
+      "ca_std_between_domains_steady": 0.015520868822932243,
+      "g_eff_mean_steady": 0.05000000447034836,
+      "j_gap_mean_abs_steady": 0.00233698938973248,
+      "alpha_a_to_jgap_ratio": 4276.459607186918,
+      "a_astro_mean_steady": 0.9994040727615356,
+      "w_eff_max": 1.5000998973846436,
+      "w_eff_amplitude": 0.9999808073043823,
+      "wall_time_s": 551.55,
+      "variant": "linear_static",
+      "dynamic_gap": false,
+      "gap_form": "linear_denom"
+    },
+    "linear_dynamic": {
+      "e_rate_hz": 21.0294921875,
+      "i_rate_hz": 28.32265625,
+      "ca_max": 0.6065007448196411,
+      "ca_mean_steady": 0.5630993843078613,
+      "ca_std_between_domains_steady": 0.017156356945633888,
+      "g_eff_mean_steady": 0.012006279081106186,
+      "j_gap_mean_abs_steady": 0.0006285571143962443,
+      "alpha_a_to_jgap_ratio": 15899.972331416622,
+      "a_astro_mean_steady": 0.9994040727615356,
+      "w_eff_max": 1.5000832080841064,
+      "w_eff_amplitude": 0.9999641180038452,
+      "wall_time_s": 666.72,
+      "variant": "linear_dynamic",
+      "dynamic_gap": true,
+      "gap_form": "linear_denom"
+    },
+    "hill_dynamic": {
+      "e_rate_hz": 21.05302734375,
+      "i_rate_hz": 28.425,
+      "ca_max": 0.6094504594802856,
+      "ca_mean_steady": 0.5653486847877502,
+      "ca_std_between_domains_steady": 0.01815313845872879,
+      "g_eff_mean_steady": 0.0015214075101539493,
+      "j_gap_mean_abs_steady": 8.681652252562344e-05,
+      "alpha_a_to_jgap_ratio": 115116.80538304984,
+      "a_astro_mean_steady": 0.9994040727615356,
+      "w_eff_max": 1.5001113414764404,
+      "w_eff_amplitude": 0.9999922513961792,
+      "wall_time_s": 706.04,
+      "variant": "hill_dynamic",
+      "dynamic_gap": true,
+      "gap_form": "hill_n2"
+    }
+  }
+}
