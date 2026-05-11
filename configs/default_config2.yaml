@@ -79,6 +79,9 @@ astrocytes:
     g_gap: 0.05       # проводимость щелевого контакта
     dynamic_gap: false    # переключатель: false = старая модель, true = новая
     k_half: 0.1           # константа полунасыщения для динамических gap junctions
+    # Этап 6: функциональная форма g_eff(Ca²⁺) при dynamic_gap=true.
+    # См. configs/baseline.yaml для описания вариантов.
+    gap_form: "linear_denom"
 
 # --- mGluR-кинетика (Этап 5) ---
 # По умолчанию выключено в default-конфиге для обратной совместимости со

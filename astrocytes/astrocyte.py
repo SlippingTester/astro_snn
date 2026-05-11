@@ -66,8 +66,19 @@ class AstrocyteLayer(nn.Module):
         use_mgluR: bool = False,
         tau_rise_ms: float = 500.0,
         tau_decay_ms: float = 2000.0,
+        gap_form: str = "linear_denom",
     ) -> None:
         super().__init__()
+        # Этап 6: валидация функциональной формы gap junction gating.
+        # "linear_denom" — авторская форма из НИР (Кудрин, эксп. 5.4):
+        #     g_eff = g_max / (1 + Ca²/k_half), половина при Ca = √k_half.
+        # "hill_n2" — Hill n=2 (биохимически: двухсайтовое связывание CaM):
+        #     g_eff = g_max / (1 + Ca²/k_half²), половина при Ca = k_half.
+        if gap_form not in ("linear_denom", "hill_n2"):
+            raise ValueError(
+                f"Unknown gap_form: {gap_form!r}. "
+                f"Expected 'linear_denom' or 'hill_n2'."
+            )
         self.domain_size = domain_size
         self.tau_ca = tau_ca
         self.ca_base = ca_base
@@ -81,6 +92,7 @@ class AstrocyteLayer(nn.Module):
         self.dynamic_gap = dynamic_gap
         self.g_max = g_max
         self.k_half = k_half
+        self.gap_form = gap_form
         self.use_mgluR = use_mgluR
         self.tau_rise_ms = tau_rise_ms
         self.tau_decay_ms = tau_decay_ms
@@ -277,8 +289,14 @@ class AstrocyteLayer(nn.Module):
             Ток gap junctions для каждого астроцита, shape (n_astrocytes,).
         """
         if self.dynamic_gap:
-            # Проводимость падает с ростом Ca²⁺
-            g_eff = self.g_max / (1.0 + (self.ca ** 2) / self.k_half)
+            # Проводимость падает с ростом Ca²⁺. Форма выбирается через
+            # self.gap_form (см. __init__ — валидация значения там).
+            if self.gap_form == "linear_denom":
+                # НИР-форма: полунасыщение при Ca = √k_half
+                g_eff = self.g_max / (1.0 + (self.ca ** 2) / self.k_half)
+            else:  # "hill_n2" — гарантировано __init__ ValueError
+                # Hill n=2: полунасыщение при Ca = k_half
+                g_eff = self.g_max / (1.0 + (self.ca ** 2) / (self.k_half ** 2))
             # Средняя проводимость между парой астроцитов
             # g_ij = (g_eff_i + g_eff_j) / 2 — симметричная
             g_matrix = 0.5 * (g_eff.unsqueeze(0) + g_eff.unsqueeze(1))

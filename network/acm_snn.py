@@ -186,6 +186,7 @@ class ACMSNNNetwork(nn.Module):
             use_mgluR=mgluR_cfg.get("use_mgluR", False),
             tau_rise_ms=mgluR_cfg.get("tau_rise_ms", 500.0),
             tau_decay_ms=mgluR_cfg.get("tau_decay_ms", 2000.0),
+            gap_form=get_nested(astro_cfg, "gap_junction", "gap_form", default="linear_denom"),
         )
 
         # --- STDP ---
