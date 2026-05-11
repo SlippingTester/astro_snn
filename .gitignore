@@ -33,6 +33,12 @@ results_archive/
 !results/etap_5_mgluR/*.png
 results/etap_5_mgluR/*.h5
 
+# Этап 5 A_test — графики и численные результаты для главы 3 ВКР.
+!results/etap_5_a_test/
+!results/etap_5_a_test/*.png
+!results/etap_5_a_test/*.json
+results/etap_5_a_test/*.h5
+
 # pytest
 .pytest_cache/
 

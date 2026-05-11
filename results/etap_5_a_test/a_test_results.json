@@ -1,0 +1,82 @@
+{
+  "seed": 42,
+  "dt_ms": 0.1,
+  "tau_decay_ms": 2000.0,
+  "w_eff_threshold": 1.45,
+  "e_rate_window_s": 2.0,
+  "total_wall_time_s": 2760.93,
+  "results": {
+    "silence_3s": {
+      "mgluR": {
+        "time_to_90pct_weff_phase3_ms": 8505.0,
+        "threshold_reached": true,
+        "w_eff_max_in_phase3": 1.476611614227295,
+        "a_astro_at_onset_phase3": 0.4981231093406677,
+        "a_astro_theoretical": 0.22313016014842982,
+        "e_rate_phase_3_first_2s_hz": 22.587890625,
+        "e_rate_phase_1_first_2s_hz": 17.96875,
+        "e_rate_ratio": 1.2570652173913044,
+        "wall_time_s": 429.56
+      },
+      "heaviside": {
+        "time_to_90pct_weff_phase3_ms": 3121.8,
+        "threshold_reached": true,
+        "w_eff_max_in_phase3": 1.5005989074707031,
+        "a_astro_at_onset_phase3": 0.0,
+        "a_astro_theoretical": 0.0,
+        "e_rate_phase_3_first_2s_hz": 18.193359375,
+        "e_rate_phase_1_first_2s_hz": 17.96875,
+        "e_rate_ratio": 1.0125,
+        "wall_time_s": 411.45
+      }
+    },
+    "silence_6s": {
+      "mgluR": {
+        "time_to_90pct_weff_phase3_ms": null,
+        "threshold_reached": false,
+        "w_eff_max_in_phase3": 1.3851852416992188,
+        "a_astro_at_onset_phase3": 0.11317108571529388,
+        "a_astro_theoretical": 0.049787068367863944,
+        "e_rate_phase_3_first_2s_hz": 19.1171875,
+        "e_rate_phase_1_first_2s_hz": 17.96875,
+        "e_rate_ratio": 1.0639130434782609,
+        "wall_time_s": 475.09
+      },
+      "heaviside": {
+        "time_to_90pct_weff_phase3_ms": 5092.3,
+        "threshold_reached": true,
+        "w_eff_max_in_phase3": 1.5005735158920288,
+        "a_astro_at_onset_phase3": 0.0,
+        "a_astro_theoretical": 0.0,
+        "e_rate_phase_3_first_2s_hz": 18.19140625,
+        "e_rate_phase_1_first_2s_hz": 17.96875,
+        "e_rate_ratio": 1.012391304347826,
+        "wall_time_s": 454.27
+      }
+    },
+    "silence_10s": {
+      "mgluR": {
+        "time_to_90pct_weff_phase3_ms": null,
+        "threshold_reached": false,
+        "w_eff_max_in_phase3": 1.3145849704742432,
+        "a_astro_at_onset_phase3": 0.01531032845377922,
+        "a_astro_theoretical": 0.006737946999085467,
+        "e_rate_phase_3_first_2s_hz": 18.322265625,
+        "e_rate_phase_1_first_2s_hz": 17.96875,
+        "e_rate_ratio": 1.0196739130434782,
+        "wall_time_s": 505.49
+      },
+      "heaviside": {
+        "time_to_90pct_weff_phase3_ms": 5824.5,
+        "threshold_reached": true,
+        "w_eff_max_in_phase3": 1.5005764961242676,
+        "a_astro_at_onset_phase3": 0.0,
+        "a_astro_theoretical": 0.0,
+        "e_rate_phase_3_first_2s_hz": 18.19140625,
+        "e_rate_phase_1_first_2s_hz": 17.96875,
+        "e_rate_ratio": 1.012391304347826,
+        "wall_time_s": 485.07
+      }
+    }
+  }
+}
