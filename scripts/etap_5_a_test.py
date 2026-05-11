@@ -21,6 +21,7 @@ configs/baseline.yaml. Три метрики на каждый прогон:
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -60,12 +61,13 @@ PATTERN_A_S = 10.0
 PHASE_3_S = 10.0
 W_EFF_THRESHOLD = 1.45   # 90% от теоретического плато 1.5
 E_RATE_WINDOW_S = 2.0    # окно усреднения E-rate в начале фазы
-TAU_DECAY_MS = 2000.0    # из configs/baseline.yaml
+TAU_DECAY_MS_DEFAULT = 2000.0  # из configs/baseline.yaml
 
 
-def theoretical_a_residual(silence_s: float) -> float:
+def theoretical_a_residual(silence_s: float,
+                           tau_decay_ms: float = TAU_DECAY_MS_DEFAULT) -> float:
     """exp(-Δt/τ_decay) — ожидаемое затухание mGluR за время silence."""
-    return float(np.exp(-silence_s * 1000.0 / TAU_DECAY_MS))
+    return float(np.exp(-silence_s * 1000.0 / tau_decay_ms))
 
 
 def build_input_stream(
@@ -109,11 +111,23 @@ def build_input_stream(
     return torch.cat([warmup, pattern_A, silence, pattern_A_test], dim=0)
 
 
-def run_single_experiment(silence_s: float, use_mgluR: bool) -> dict:
-    """Один прогон с заданной длиной паузы и типом кинетики."""
+def run_single_experiment(
+    silence_s: float,
+    use_mgluR: bool,
+    tau_decay_ms_override: float | None = None,
+) -> dict:
+    """Один прогон с заданной длиной паузы и типом кинетики.
+
+    Если ``tau_decay_ms_override`` задано — переопределяет
+    ``mgluR.tau_decay_ms`` в загруженном baseline-конфиге; всё остальное
+    остаётся как в YAML. Используется sweep-скриптом Этапа 5.1.
+    """
     config = load_config(BASELINE_CFG)
     config["mgluR"]["use_mgluR"] = use_mgluR
+    if tau_decay_ms_override is not None:
+        config["mgluR"]["tau_decay_ms"] = float(tau_decay_ms_override)
     config["monitoring"]["enabled"] = False
+    tau_decay_ms_eff = float(config["mgluR"]["tau_decay_ms"])
 
     dt = config["simulation"]["dt"]
     n_input = config["architecture"]["n_input"]
@@ -218,11 +232,12 @@ def run_single_experiment(silence_s: float, use_mgluR: bool) -> dict:
         "w_eff_max_in_phase3": w_eff_max_in_phase3,
         "a_astro_at_onset_phase3": a_astro_at_onset,
         "a_astro_theoretical": (
-            theoretical_a_residual(silence_s) if use_mgluR else 0.0
+            theoretical_a_residual(silence_s, tau_decay_ms_eff) if use_mgluR else 0.0
         ),
         "e_rate_phase_3_first_2s_hz": e_rate_phase_3_first_2s,
         "e_rate_phase_1_first_2s_hz": e_rate_phase_1_first_2s,
         "e_rate_ratio": e_rate_ratio,
+        "tau_decay_ms_used": tau_decay_ms_eff,
     }
 
     histories = {
@@ -328,7 +343,7 @@ def plot_a_astro_decay(results: dict, out_dir: Path) -> None:
 
     fig, ax = plt.subplots(figsize=(8, 5))
     silence_fine = np.linspace(0, max(silences) + 1, 100)
-    theory_curve = np.exp(-silence_fine * 1000.0 / TAU_DECAY_MS)
+    theory_curve = np.exp(-silence_fine * 1000.0 / TAU_DECAY_MS_DEFAULT)
     ax.plot(
         silence_fine, theory_curve,
         color="black", linestyle="--", linewidth=1.2,
@@ -356,40 +371,85 @@ def plot_a_astro_decay(results: dict, out_dir: Path) -> None:
     plt.close(fig)
 
 
+def _parse_cli() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--tau-decay-ms", type=float, default=None,
+        help="Переопределение mGluR.tau_decay_ms (мс). По умолчанию — из baseline.yaml.",
+    )
+    parser.add_argument(
+        "--output-suffix", type=str, default="",
+        help='Суффикс для имени JSON, например "tau2000_sanity". Пустой по умолчанию.',
+    )
+    parser.add_argument(
+        "--metrics-only", action="store_true",
+        help="Не строить PNG-графики (используется sweep'ом для экономии времени).",
+    )
+    parser.add_argument(
+        "--silences", type=str, default=None,
+        help='Список длин паузы через запятую, например "3,6,10". По умолчанию — '
+             "все три (3, 6, 10 с).",
+    )
+    parser.add_argument(
+        "--configurations", type=str, default=None,
+        help='Список конфигураций через запятую: mgluR,heaviside. По умолчанию обе.',
+    )
+    return parser.parse_args()
+
+
 def main() -> None:
+    args = _parse_cli()
+
+    silences = (
+        [float(s) for s in args.silences.split(",")]
+        if args.silences else SILENCE_DURATIONS_S
+    )
+    configurations = (
+        [c.strip() for c in args.configurations.split(",")]
+        if args.configurations else CONFIGURATIONS
+    )
+
     results: dict = {}
     histories: dict = {}
 
     overall_start = time.perf_counter()
 
-    for silence_s in SILENCE_DURATIONS_S:
-        results[f"silence_{silence_s}s"] = {}
-        histories[f"silence_{silence_s}s"] = {}
-        for cfg_name in CONFIGURATIONS:
+    tau_decay_ms_used: float | None = None
+    for silence_s in silences:
+        key = f"silence_{int(silence_s) if float(silence_s).is_integer() else silence_s}s"
+        results[key] = {}
+        histories[key] = {}
+        for cfg_name in configurations:
             use_mgluR = (cfg_name == "mgluR")
             print(f"\n=== silence={silence_s}s, config={cfg_name} ===")
             t0 = time.perf_counter()
-            result = run_single_experiment(silence_s, use_mgluR)
+            result = run_single_experiment(
+                silence_s, use_mgluR,
+                tau_decay_ms_override=args.tau_decay_ms,
+            )
             elapsed = time.perf_counter() - t0
             print(f"  wall_time: {elapsed:.1f}s")
             for k, v in result["metrics"].items():
                 print(f"  {k}: {v}")
-            results[f"silence_{silence_s}s"][cfg_name] = {
+            if tau_decay_ms_used is None:
+                tau_decay_ms_used = result["metrics"]["tau_decay_ms_used"]
+            results[key][cfg_name] = {
                 **result["metrics"],
                 "wall_time_s": round(elapsed, 2),
             }
-            histories[f"silence_{silence_s}s"][cfg_name] = result["histories"]
+            histories[key][cfg_name] = result["histories"]
 
     total_elapsed = time.perf_counter() - overall_start
 
     # --- Сохранение JSON (без больших numpy-массивов) ---
-    json_path = OUT_DIR / "a_test_results.json"
+    suffix = f"_{args.output_suffix}" if args.output_suffix else ""
+    json_path = OUT_DIR / f"a_test_results{suffix}.json"
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(
             {
                 "seed": SEED,
                 "dt_ms": DT_MS,
-                "tau_decay_ms": TAU_DECAY_MS,
+                "tau_decay_ms": tau_decay_ms_used,
                 "w_eff_threshold": W_EFF_THRESHOLD,
                 "e_rate_window_s": E_RATE_WINDOW_S,
                 "total_wall_time_s": round(total_elapsed, 2),
@@ -399,11 +459,20 @@ def main() -> None:
         )
     print(f"\n[OK] Results saved: {json_path}")
 
-    # --- Графики ---
-    plot_silence_vs_metric(results, OUT_DIR)
-    plot_psth_per_silence(histories, OUT_DIR)
-    plot_a_astro_decay(results, OUT_DIR)
-    print(f"[OK] Plots saved to {OUT_DIR}")
+    # --- Графики (пропускаются при --metrics-only) ---
+    if args.metrics_only:
+        print("[INFO] --metrics-only: PNG-графики не строятся.")
+    else:
+        # Plot-функции рассчитаны на полный набор (silence × {mgluR, heaviside}).
+        # Если задан --silences или --configurations и набор не полный, плоты
+        # могут упасть — это OK, suffix-режим обычно идёт с --metrics-only.
+        try:
+            plot_silence_vs_metric(results, OUT_DIR)
+            plot_psth_per_silence(histories, OUT_DIR)
+            plot_a_astro_decay(results, OUT_DIR)
+            print(f"[OK] Plots saved to {OUT_DIR}")
+        except (KeyError, IndexError) as exc:
+            print(f"[WARN] Plot generation skipped due to {type(exc).__name__}: {exc}")
     print(f"\nTotal wall time: {total_elapsed:.1f}s")
 
 

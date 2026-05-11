@@ -16,6 +16,8 @@
 
 from __future__ import annotations
 
+import argparse
+import json
 import sys
 import time
 from pathlib import Path
@@ -65,6 +67,7 @@ def run_with_a_astro_history(net, input_spikes, stim_steps, dt):
     weff_hist = torch.zeros(n_steps)
     spikes_hist = torch.zeros(n_steps, n_exc, dtype=torch.bool)
     phase_onsets: dict[str, int] = {}
+    total_inh_spikes = 0
 
     last_phase = None
     for t in range(n_steps):
@@ -83,6 +86,7 @@ def run_with_a_astro_history(net, input_spikes, stim_steps, dt):
         a_hist[t] = net.astrocytes.a_astro
         weff_hist[t] = net.syn_exc_exc.w_eff.mean()
         spikes_hist[t] = result["exc_spikes"].bool()
+        total_inh_spikes += int(result["inh_spikes"].sum().item())
 
         if t % 50000 == 0:
             print(f"  step {t}/{n_steps}  phase={phase_name}")
@@ -93,6 +97,7 @@ def run_with_a_astro_history(net, input_spikes, stim_steps, dt):
         "w_eff_mean": weff_hist,
         "exc_spikes": spikes_hist,
         "phase_onsets": phase_onsets,
+        "total_inh_spikes": total_inh_spikes,
         "dt": dt,
     }
 
@@ -218,10 +223,83 @@ def plot_psth_around_onset(
     plt.close(fig)
 
 
+def compute_canonical_metrics(history: dict, net, n_exc: int, n_inh: int,
+                              n_steps: int, dt: float,
+                              tau_decay_ms_used: float,
+                              tau_rise_ms_used: float) -> dict:
+    """Агрегированные метрики канонического 40-секундного прогона.
+
+    Используется в Этапе 5.1 для tau_decay-sweep. Метрика
+    ``interference_A_to_B`` — среднее ``a_astro`` по астроцитам в окне
+    [10 с, 12 с), т.е. первые 2 секунды phase B. Прямое измерение
+    «загрязнения» phase B остаточной активацией от phase A.
+    """
+    duration_s = n_steps * dt / 1000.0
+    exc_total = int(history["exc_spikes"].sum().item())
+    inh_total = int(history.get("total_inh_spikes", 0))
+
+    ca = history["ca"]
+    ca_max = float(ca.max().item())
+    # Steady-state окно — 25–30 с (в третьей фазе pattern_A).
+    steady_start = int(25000.0 / dt)
+    steady_end = int(30000.0 / dt)
+    a_astro_mean_steady = float(
+        history["a_astro"][steady_start:steady_end].mean().item()
+    )
+
+    w_eff_hist = history["w_eff_mean"]
+    w_eff_max = float(w_eff_hist.max().item())
+
+    # Главная новая метрика — интерференция A → B на onset фазы B (10 с).
+    phase_b_start = int(10000.0 / dt)
+    phase_b_window_end = int(12000.0 / dt)
+    interference_A_to_B = float(
+        history["a_astro"][phase_b_start:phase_b_window_end].mean().item()
+    )
+
+    return {
+        "e_rate_hz": exc_total / (n_exc * duration_s),
+        "i_rate_hz": inh_total / (n_inh * duration_s),
+        "ca_max": ca_max,
+        "a_astro_mean_steady": a_astro_mean_steady,
+        "w_eff_max": w_eff_max,
+        "interference_A_to_B": interference_A_to_B,
+        "tau_decay_ms_used": tau_decay_ms_used,
+        "tau_rise_ms_used": tau_rise_ms_used,
+        "n_steps": n_steps,
+        "dt_ms": dt,
+    }
+
+
+def _parse_cli() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--tau-decay-ms", type=float, default=None,
+        help="Переопределение mGluR.tau_decay_ms (мс). По умолчанию — из baseline.yaml.",
+    )
+    parser.add_argument(
+        "--output-suffix", type=str, default="",
+        help='Суффикс для имени canonical_metrics<suffix>.json.',
+    )
+    parser.add_argument(
+        "--metrics-only", action="store_true",
+        help="Не строить PNG-графики (используется sweep'ом для экономии).",
+    )
+    return parser.parse_args()
+
+
 def main():
+    args = _parse_cli()
+
     config = load_config(BASELINE_CFG)
+    if args.tau_decay_ms is not None:
+        config["mgluR"]["tau_decay_ms"] = float(args.tau_decay_ms)
     dt = config["simulation"]["dt"]
     n_input = config["architecture"]["n_input"]
+    n_exc = config["architecture"]["n_excitatory"]
+    n_inh = config["architecture"]["n_inhibitory"]
+    tau_decay_ms_eff = float(config["mgluR"]["tau_decay_ms"])
+    tau_rise_ms_eff = float(config["mgluR"]["tau_rise_ms"])
 
     duration_ms = 40000.0
     n_steps = int(duration_ms / dt)
@@ -229,8 +307,7 @@ def main():
 
     print(f"[INFO] dt={dt} мс, n_steps={n_steps}, stim_steps={stim_steps}")
     print(f"[INFO] use_mgluR={config['mgluR']['use_mgluR']}, "
-          f"τ_rise={config['mgluR']['tau_rise_ms']} мс, "
-          f"τ_decay={config['mgluR']['tau_decay_ms']} мс")
+          f"τ_rise={tau_rise_ms_eff} мс, τ_decay={tau_decay_ms_eff} мс")
 
     torch.manual_seed(42)
     input_spikes = generate_switching_input(n_steps, n_input, dt, stim_steps)
@@ -240,7 +317,27 @@ def main():
 
     t0 = time.perf_counter()
     history = run_with_a_astro_history(net, input_spikes, stim_steps, dt)
-    print(f"[INFO] Симуляция: {time.perf_counter() - t0:.1f} с")
+    wall_time = time.perf_counter() - t0
+    print(f"[INFO] Симуляция: {wall_time:.1f} с")
+
+    # --- Метрики + JSON ---
+    metrics = compute_canonical_metrics(
+        history, net, n_exc, n_inh, n_steps, dt,
+        tau_decay_ms_eff, tau_rise_ms_eff,
+    )
+    metrics["wall_time_s"] = round(wall_time, 2)
+    suffix = f"_{args.output_suffix}" if args.output_suffix else ""
+    json_path = OUT_DIR / f"canonical_metrics{suffix}.json"
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(metrics, f, indent=2, ensure_ascii=False, allow_nan=True)
+    print(f"[OK] Metrics saved: {json_path}")
+    for k, v in metrics.items():
+        print(f"  {k}: {v}")
+
+    # --- Графики (пропускаются при --metrics-only) ---
+    if args.metrics_only:
+        print("[INFO] --metrics-only: PNG-графики не строятся.")
+        return
 
     # Усреднённые по доменам трассы для phase portraits.
     ca_mean_t = history["ca"].mean(dim=1)
