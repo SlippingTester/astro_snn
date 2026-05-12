@@ -240,6 +240,43 @@ class ACMSNNNetwork(nn.Module):
         # Этап 1.5: счётчик шагов и фаза.
         self._step_counter.zero_()
         self._current_phase = "unknown"
+        # Этап 7/B5: сбрасываем prev-спайковые буферы. fill_(0)/zero_()
+        # работает в любом shape — batched буферы остаются batched.
+        self.exc_spikes_prev.zero_()
+        self.inh_spikes_prev.zero_()
+
+    def _allocate_prev_spike_buffers(
+            self, exc_shape: tuple[int, ...],
+            inh_shape: tuple[int, ...]) -> None:
+        """Перевыделить exc_spikes_prev / inh_spikes_prev с заданным shape.
+
+        Этап 7/B5: используется при смене batched/unbatched режима и в
+        set_batch_size. Rebind через __setattr__ обновляет ``_buffers``.
+        """
+        device = self.exc_spikes_prev.device
+        dtype = self.exc_spikes_prev.dtype
+        self.exc_spikes_prev = torch.zeros(exc_shape, device=device, dtype=dtype)
+        self.inh_spikes_prev = torch.zeros(inh_shape, device=device, dtype=dtype)
+
+    def set_batch_size(self, batch_size: int) -> None:
+        """Перевести сеть в batched режим с указанным размером батча.
+
+        Расширяет prev-спайковые буферы и пробрасывает set_batch_size во
+        все sub-modules (LIF E/I, 5 синапсов, AstrocyteLayer, STDPLearner).
+        ``_step_counter`` остаётся ``(1,)`` long — это глобальный счётчик
+        симуляционного шага, не зависящий от элемента батча.
+        """
+        self._allocate_prev_spike_buffers(
+            exc_shape=(batch_size, self.n_exc),
+            inh_shape=(batch_size, self.n_inh),
+        )
+        self.exc_neurons.set_batch_size(batch_size)
+        self.inh_neurons.set_batch_size(batch_size)
+        self.astrocytes.set_batch_size(batch_size)
+        self.stdp_ee.set_batch_size(batch_size)
+        for syn in (self.syn_input_exc, self.syn_input_inh,
+                    self.syn_exc_exc, self.syn_exc_inh, self.syn_inh_exc):
+            syn.set_batch_size(batch_size)
 
     def set_phase(self, name: str) -> None:
         """Пометить начало новой фазы эксперимента.
@@ -262,10 +299,17 @@ class ACMSNNNetwork(nn.Module):
     ) -> dict[str, torch.Tensor]:
         """Один временной шаг симуляции.
 
+        Принимает как 1D-вход ``(n_input,)`` (legacy API, бит-в-бит со
+        старым кодом), так и batched ``(B, n_input)``. При первом 2D-вызове
+        prev-спайковые буферы и буферы всех sub-modules авто-расширяются
+        до ``(B, ...)`` через ``set_batch_size(B)``. При возврате к 1D
+        prev-буферы ужимаются обратно (sub-modules авто-сужаются через
+        свои forward).
+
         Parameters
         ----------
         input_spikes : torch.Tensor
-            Входные спайки, shape (n_input,).
+            Входные спайки. Shape ``(n_input,)`` или ``(B, n_input)``.
         learn : bool
             Применять ли STDP-обучение на этом шаге.
 
@@ -275,8 +319,24 @@ class ACMSNNNetwork(nn.Module):
             Словарь с ключами: 'exc_spikes', 'inh_spikes',
             'exc_v', 'ca', 'w_eff_mean'.
         """
+        # === Auto-promote / batched-resize. ===
+        # Этап 7/B5: 1D-вход → legacy путь (бит-в-бит). 2D-вход → batched.
+        was_1d = input_spikes.dim() == 1
+        if was_1d:
+            if self.exc_spikes_prev.dim() != 1:
+                self._allocate_prev_spike_buffers(
+                    exc_shape=(self.n_exc,),
+                    inh_shape=(self.n_inh,),
+                )
+        else:
+            B = input_spikes.shape[0]
+            if (self.exc_spikes_prev.dim() == 1
+                    or self.exc_spikes_prev.shape[0] != B):
+                self.set_batch_size(B)
+
         # === 0. Этап 1.5: счётчик шагов для мониторинга. ===
         # In-place: буфер ``_step_counter`` (1,)-long. Без .item().
+        # Этап 7/B5: глобальный счётчик симуляционного шага — не зависит от B.
         self._step_counter += 1
 
         # === 1. Собираем токи для возбуждающих нейронов ===
@@ -301,8 +361,13 @@ class ACMSNNNetwork(nn.Module):
         # === 5. Астроциты: обновить Ca²⁺ и пересчитать w_eff ===
         self.astrocytes.forward(exc_spikes)
         modulation = self.astrocytes.compute_modulation()
-        # Развернуть вектор модуляции в матрицу для E→E синапсов
-        mod_matrix = modulation.unsqueeze(1).expand_as(self.syn_exc_exc.w_base)
+        # Развернуть вектор модуляции в матрицу для E→E синапсов.
+        # Этап 7/B5: в batched режиме modulation (B, n_exc) разворачивается
+        # в (B, n_exc, n_exc); legacy 1D остаётся (n_exc, n_exc) бит-в-бит.
+        if modulation.dim() == 1:
+            mod_matrix = modulation.unsqueeze(1).expand_as(self.syn_exc_exc.w_base)
+        else:
+            mod_matrix = modulation.unsqueeze(1).expand(-1, self.n_exc, -1)
         self.syn_exc_exc.update_effective_weights(mod_matrix)
 
         # === 6. STDP: обновить базовые веса E→E ===
