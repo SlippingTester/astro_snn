@@ -122,6 +122,13 @@ class NetworkMonitor:
     def buffer_size(self) -> int:
         return self._buffer_size
 
+    #: Этап 7/B6: ключи state, которые в batched режиме приходят как
+    #: ``(B, ...)``. Для совместимости с Welford / RingBuffer / ISI Волны 1
+    #: NetworkMonitor пишет только trace первого элемента батча. Полноценный
+    #: batched-monitor — задача Волны 3 после Этапов 9/10.
+    _BATCHED_KEYS = frozenset(
+        {"exc_spikes", "inh_spikes", "exc_v", "ca", "a_astro"})
+
     def update(self, state: dict[str, Any]) -> None:
         """Обновить статистики и буферы одним вызовом.
 
@@ -132,9 +139,25 @@ class NetworkMonitor:
             ``w_eff``, ``w_base``, ``step_tensor`` (``torch.long`` shape
             ``(1,)``), ``phase`` (str). ``a_astro``, ``w_base``, ``phase``
             пока не используются в Волне 1, но передаются для будущих волн.
+
+        Этап 7/B6: при batched-режиме ACMSNNNetwork пробрасывает тензоры
+        формы ``(B, ...)``; здесь они сужаются до ``(...)`` через
+        ``state[k] = state[k][0]`` (Опция A). В 1D-режиме slice не
+        срабатывает (``dim() < 2``) — бит-в-бит со старым поведением.
         """
         if not self._enabled:
             return
+
+        # Этап 7/B6: slice batched-тензоров до batch[0]. Делается до всех
+        # последующих операций, чтобы Welford / RingBuffer / ISI работали
+        # с 1D-state как раньше.
+        state = {
+            k: (v[0] if (isinstance(v, torch.Tensor)
+                         and k in self._BATCHED_KEYS
+                         and v.dim() >= 2)
+                else v)
+            for k, v in state.items()
+        }
 
         # Единственная sync-точка, защищена `enabled`-гейтом.
         step = int(state["step_tensor"].item())
