@@ -38,7 +38,8 @@ class SynapseLayer(nn.Module):
     def __init__(self, n_pre, n_post, connection_prob=0.2,
                  w_mean=0.5, w_std=0.1,
                  w_min=0.0, w_max=1.0, is_excitatory=True,
-                 tau_rise=1.0, tau_decay=5.0, dt=0.1):
+                 tau_rise=1.0, tau_decay=5.0, dt=0.1,
+                 is_modulated: bool = False):
         super().__init__()
         self.n_pre = n_pre
         self.n_post = n_post
@@ -48,6 +49,10 @@ class SynapseLayer(nn.Module):
         self.tau_rise = tau_rise
         self.tau_decay = tau_decay
         self.dt = dt
+        # Этап 7/B2: гибрид weights. is_modulated=True только у E→E синапса,
+        # где update_effective_weights(...) применяет per-batch модуляцию от
+        # астроцитов. У остальных синапсов w_eff остаётся shared (n_pre, n_post).
+        self.is_modulated = is_modulated
 
         # --- Веса и маска (как раньше) ---
         w_init = torch.normal(mean=w_mean, std=w_std, size=(n_pre, n_post))
@@ -65,6 +70,28 @@ class SynapseLayer(nn.Module):
         # I_syn — выходной синаптический ток (затухание)
         self.register_buffer("I_syn", torch.zeros(n_post))
 
+    def _allocate_kinetic_buffers(self, shape: tuple[int, ...]) -> None:
+        """Перевыделить x_rise / I_syn с заданным shape.
+
+        Используется при смене batched/unbatched режима и в set_batch_size.
+        """
+        device = self.x_rise.device
+        dtype = self.x_rise.dtype
+        self.x_rise = torch.zeros(shape, device=device, dtype=dtype)
+        self.I_syn = torch.zeros(shape, device=device, dtype=dtype)
+
+    def set_batch_size(self, batch_size: int) -> None:
+        """Расширить кинетические буферы до ``(batch_size, n_post)``.
+
+        Для is_modulated=True синапса дополнительно расширяет w_eff до
+        ``(batch_size, n_pre, n_post)`` копированием w_base. update_effective_weights
+        затем перепишет w_eff in-place при следующем вызове из ACMSNNNetwork.
+        """
+        self._allocate_kinetic_buffers(shape=(batch_size, self.n_post))
+        if self.is_modulated:
+            self.w_eff = self.w_base.unsqueeze(0).expand(
+                batch_size, -1, -1).contiguous()
+
     def forward(self, pre_spikes: torch.Tensor) -> torch.Tensor:
         """Один шаг обновления синаптического тока с rise/decay кинетикой.
 
@@ -72,18 +99,44 @@ class SynapseLayer(nn.Module):
           τ_rise × dx/dt = -x + w_eff × spike
           τ_decay × dI/dt = -I + x
 
+        Принимает как 1D-вход ``(n_pre,)`` (legacy, бит-в-бит со старым
+        кодом), так и batched ``(B, n_pre)``.
+
         Parameters
         ----------
         pre_spikes : torch.Tensor
-            Пресинаптические спайки, shape (n_pre,).
+            Пресинаптические спайки. Shape ``(n_pre,)`` или ``(B, n_pre)``.
 
         Returns
         -------
         torch.Tensor
-            Синаптический ток, shape (n_post,).
+            Синаптический ток. Shape совпадает с входом (1D или ``(B, n_post)``).
         """
-        # Мгновенный вклад новых спайков (как раньше)
-        spike_input = (self.w_eff * self.mask).T @ pre_spikes
+        # --- Auto-promote / batched-resize ---
+        was_1d = pre_spikes.dim() == 1
+        if was_1d:
+            if self.x_rise.dim() != 1:
+                self._allocate_kinetic_buffers(shape=(self.n_post,))
+        else:
+            B = pre_spikes.shape[0]
+            if self.x_rise.dim() == 1 or self.x_rise.shape[0] != B:
+                self.set_batch_size(B)
+
+        # --- Мгновенный вклад новых спайков ---
+        if was_1d:
+            # Legacy путь, бит-в-бит со старым кодом.
+            # При is_modulated=True в legacy-режиме w_eff остаётся (n_pre, n_post):
+            # это происходит, когда ACMSNNNetwork.step передаёт 1D input_spikes
+            # и update_effective_weights получает 2D modulation. См. ниже.
+            spike_input = (self.w_eff * self.mask).T @ pre_spikes
+        else:
+            if self.is_modulated:
+                # w_eff: (B, n_pre, n_post), pre_spikes: (B, n_pre)
+                spike_input = torch.einsum(
+                    'bpo,bp->bo', self.w_eff * self.mask, pre_spikes)
+            else:
+                # w_eff: (n_pre, n_post) — shared, pre_spikes: (B, n_pre)
+                spike_input = pre_spikes @ (self.w_eff * self.mask)
 
         # Обновление x_rise (нарастание)
         dx = (self.dt / self.tau_rise) * (-self.x_rise + spike_input)
@@ -101,10 +154,26 @@ class SynapseLayer(nn.Module):
         Parameters
         ----------
         modulation : torch.Tensor
-            Коэффициенты модуляции от астроцитов, shape (n_pre, n_post).
-            w_eff = w_base * modulation
+            Коэффициенты модуляции от астроцитов. Shape ``(n_pre, n_post)``
+            (legacy) или ``(B, n_pre, n_post)`` (batched). Целевой w_eff
+            принимает соответствующую форму.
         """
-        self.w_eff = self.w_base * modulation
+        if modulation.dim() == 2:
+            # Legacy путь: w_eff (n_pre, n_post). Rebind через __setattr__
+            # сохраняет register_buffer-семантику.
+            self.w_eff = self.w_base * modulation
+        elif modulation.dim() == 3:
+            # Batched путь: w_eff (B, n_pre, n_post).
+            B = modulation.shape[0]
+            new_w_eff = self.w_base.unsqueeze(0) * modulation
+            if (self.w_eff.dim() == 3 and self.w_eff.shape[0] == B
+                    and self.w_eff.shape == new_w_eff.shape):
+                self.w_eff.copy_(new_w_eff)
+            else:
+                self.w_eff = new_w_eff
+        else:
+            raise ValueError(
+                f"modulation must be 2D or 3D, got dim={modulation.dim()}")
 
     def clamp_weights(self) -> None:
         """Ограничить веса допустимым диапазоном [w_min, w_max]."""

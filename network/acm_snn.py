@@ -95,7 +95,10 @@ class ACMSNNNetwork(nn.Module):
         )
 
 
-        # Excitatory → Excitatory (рекуррентные)
+        # Excitatory → Excitatory (рекуррентные).
+        # Этап 7/B2: единственный синапс с per-batch w_eff под астроцитарную
+        # модуляцию (is_modulated=True). У остальных синапсов w_eff остаётся
+        # shared (n_pre, n_post) и не зависит от элемента батча.
         self.syn_exc_exc = SynapseLayer(
             n_pre=n_exc, n_post=n_exc,
             connection_prob=conn_prob,
@@ -103,6 +106,7 @@ class ACMSNNNetwork(nn.Module):
             w_std=syn_cfg.get("w_exc_std", 0.1),
             is_excitatory=True,
             tau_rise=ampa_rise, tau_decay=ampa_decay, dt=dt,
+            is_modulated=True,
         )
 
         # Excitatory → Inhibitory
