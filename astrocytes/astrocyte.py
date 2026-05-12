@@ -166,6 +166,28 @@ class AstrocyteLayer(nn.Module):
         if self.use_mgluR:
             self.x_rise.zero_()
 
+    def _allocate_state_buffers(self, shape: tuple[int, ...]) -> None:
+        """Перевыделить ca / a_astro / domain_input / x_rise с заданным shape.
+
+        ``shape`` — либо ``(n_astrocytes,)`` (legacy), либо
+        ``(B, n_astrocytes)`` (batched). Rebind через ``self.ca = ...``
+        обновляет ``self._buffers['ca']`` через ``nn.Module.__setattr__``,
+        поэтому register_buffer-семантика и поведение ``.to(device)``
+        сохраняются.
+        """
+        device = self.ca.device
+        dtype = self.ca.dtype
+        self.ca = torch.full(shape, self.ca_base, device=device, dtype=dtype)
+        self.a_astro = torch.zeros(shape, device=device, dtype=dtype)
+        self.domain_input = torch.zeros(shape, device=device, dtype=dtype)
+        if self.use_mgluR:
+            self.x_rise = torch.zeros(shape, device=device, dtype=dtype)
+
+    def set_batch_size(self, batch_size: int) -> None:
+        """Расширить буферы до ``(batch_size, n_astrocytes)``."""
+        self._allocate_state_buffers(
+            shape=(batch_size, self.n_astrocytes))
+
     def _update_mgluR(self) -> torch.Tensor:
         """Двойная экспонента mGluR-каскада, нормированная в [0, 1].
 
@@ -210,26 +232,51 @@ class AstrocyteLayer(nn.Module):
     def forward(self, spikes: torch.Tensor) -> torch.Tensor:
         """Один шаг обновления Ca²⁺-динамики.
 
+        Принимает как 1D-вход ``(n_excitatory,)`` (legacy, бит-в-бит со
+        старым кодом), так и batched ``(B, n_excitatory)``.
+
         Parameters
         ----------
         spikes : torch.Tensor
-            Спайки возбуждающих нейронов, shape (n_excitatory,).
+            Спайки возбуждающих нейронов. Shape ``(n_excitatory,)`` или
+            ``(B, n_excitatory)``.
 
         Returns
         -------
         torch.Tensor
-            Активация астроцитов a_astro, shape (n_astrocytes,).
+            Активация астроцитов ``a_astro``. Shape ``(n_astrocytes,)``
+            (1D-вход) или ``(B, n_astrocytes)`` (batched).
         """
+        # --- Auto-promote / batched-resize ---
+        was_1d = spikes.dim() == 1
+        if was_1d:
+            if self.ca.dim() != 1:
+                self._allocate_state_buffers(shape=(self.n_astrocytes,))
+        else:
+            B = spikes.shape[0]
+            if self.ca.dim() == 1 or self.ca.shape[0] != B:
+                self.set_batch_size(B)
+
         # Шаг 1: Подсчёт спайков в каждом домене
         if self.use_overlap:
-            # Матричное умножение: [n_exc] @ [n_exc, n_astro] = [n_astro]
-            domain_input = spikes.float() @ self.domain_weights
+            if was_1d:
+                # Legacy: [n_exc] @ [n_exc, n_astro] = [n_astro]
+                domain_input = spikes.float() @ self.domain_weights
+            else:
+                # Batched: [B, n_exc] @ [n_exc, n_astro] = [B, n_astro]
+                domain_input = spikes.float() @ self.domain_weights
         else:
             # scatter_add суммирует спайки по индексам из domain_map.
-            # In-place обнуление + scatter_add по постоянному buffer'у —
-            # ноль аллокаций в hot-path (важно для GPU).
+            # In-place обнуление + scatter_add по постоянному buffer'у.
             self.domain_input.zero_()
-            self.domain_input.scatter_add_(0, self.domain_map, spikes)
+            if was_1d:
+                # Legacy: domain_map (n_exc,), spikes (n_exc,), result (n_astro,)
+                self.domain_input.scatter_add_(0, self.domain_map, spikes)
+            else:
+                # Batched: расширяем domain_map до (B, n_exc), scatter_add по dim=1.
+                B = spikes.shape[0]
+                domain_map_b = self.domain_map.unsqueeze(0).expand(B, -1)
+                self.domain_input.scatter_add_(1, domain_map_b, spikes)
             domain_input = self.domain_input
 
         # Шаг 2: Ток от gap junctions (связь с соседями)
@@ -267,27 +314,36 @@ class AstrocyteLayer(nn.Module):
         Returns
         -------
         torch.Tensor
-            Модуляция (1 + γ * a_astro) для каждого нейрона,
-            shape (n_excitatory,).
+            Модуляция ``(1 + γ * a_astro)``. Shape ``(n_excitatory,)``
+            (legacy 1D-режим) или ``(B, n_excitatory)`` (batched).
         """
         if self.use_overlap:
-            # Средневзвешенная модуляция от всех астроцитов
-            # [n_exc, n_astro] @ [n_astro] = [n_exc]
-            weighted_activation = self.domain_weights @ self.a_astro
+            if self.a_astro.dim() == 1:
+                # Legacy: [n_exc, n_astro] @ [n_astro] = [n_exc]
+                weighted_activation = self.domain_weights @ self.a_astro
+            else:
+                # Batched: [B, n_astro] @ [n_astro, n_exc] = [B, n_exc]
+                weighted_activation = self.a_astro @ self.domain_weights.T
             return 1.0 + self.gamma * weighted_activation
         else:
-            return 1.0 + self.gamma * self.a_astro[self.domain_map]
+            if self.a_astro.dim() == 1:
+                return 1.0 + self.gamma * self.a_astro[self.domain_map]
+            else:
+                # Batched: индексация по последней оси, broadcast по B.
+                return 1.0 + self.gamma * self.a_astro[:, self.domain_map]
 
     def _gap_junction_current(self) -> torch.Tensor:
         """Вычислить ток через gap junctions от соседних астроцитов.
 
-        J_gap_i = g_gap * Σ_j ([Ca²⁺]_j - [Ca²⁺]_i)
+        ``J_gap_i = Σ_j adj_ij · g_ij · ([Ca²⁺]_j - [Ca²⁺]_i)``
 
         Returns
         -------
         torch.Tensor
-            Ток gap junctions для каждого астроцита, shape (n_astrocytes,).
+            Ток gap junctions. Shape ``(n_astrocytes,)`` (legacy 1D)
+            или ``(B, n_astrocytes)`` (batched).
         """
+        batched = self.ca.dim() > 1
         if self.dynamic_gap:
             # Проводимость падает с ростом Ca²⁺. Форма выбирается через
             # self.gap_form (см. __init__ — валидация значения там).
@@ -297,15 +353,29 @@ class AstrocyteLayer(nn.Module):
             else:  # "hill_n2" — гарантировано __init__ ValueError
                 # Hill n=2: полунасыщение при Ca = k_half
                 g_eff = self.g_max / (1.0 + (self.ca ** 2) / (self.k_half ** 2))
-            # Средняя проводимость между парой астроцитов
-            # g_ij = (g_eff_i + g_eff_j) / 2 — симметричная
-            g_matrix = 0.5 * (g_eff.unsqueeze(0) + g_eff.unsqueeze(1))
-            # Ток: сумма по соседям g_ij × (Ca_j − Ca_i)
-            diff = self.ca.unsqueeze(0) - self.ca.unsqueeze(1)  # (N, N): diff[i,j] = Ca_j - Ca_i
-            current = (self.adj * g_matrix * diff).sum(dim=1)
+            if not batched:
+                # Legacy путь: бит-в-бит со старым кодом.
+                g_matrix = 0.5 * (g_eff.unsqueeze(0) + g_eff.unsqueeze(1))
+                diff = self.ca.unsqueeze(0) - self.ca.unsqueeze(1)  # diff[i,j] = Ca_j - Ca_i
+                current = (self.adj * g_matrix * diff).sum(dim=1)
+            else:
+                # Batched: g_eff (B, N), ca (B, N).
+                # g_matrix[b,i,j] = 0.5 * (g_eff[b,i] + g_eff[b,j])
+                g_matrix = 0.5 * (
+                    g_eff.unsqueeze(2) + g_eff.unsqueeze(1))  # (B, N, N)
+                # diff[b,i,j] = Ca[b,j] - Ca[b,i]
+                diff = self.ca.unsqueeze(1) - self.ca.unsqueeze(2)  # (B, N, N)
+                current = (self.adj.unsqueeze(0) * g_matrix * diff).sum(dim=2)
             return current
         else:
-            return self.g_gap * (self.adj @ self.ca - self.degree * self.ca)
+            if not batched:
+                # Legacy путь, бит-в-бит со старым кодом.
+                return self.g_gap * (self.adj @ self.ca - self.degree * self.ca)
+            else:
+                # Batched: ca (B, N), adj (N, N). adj @ ca покомпонентно нельзя,
+                # используем ca @ adj.T → (B, N) @ (N, N) = (B, N).
+                return self.g_gap * (
+                    self.ca @ self.adj.T - self.degree * self.ca)
 
     def get_state(self) -> dict[str, torch.Tensor]:
         """Текущее состояние для логирования."""
