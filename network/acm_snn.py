@@ -135,31 +135,35 @@ class ACMSNNNetwork(nn.Module):
             tau_rise=ampa_rise, tau_decay=ampa_decay, dt=dt,
         )
 
-        # Поддержка override входных весов для parameter sweep
+        # Поддержка override входных весов для parameter sweep.
+        # Этап 7/B0: in-place .copy_() в зарегистрированные буферы
+        # (w_base, w_eff, mask регистрируются через register_buffer в SynapseLayer).
+        # Старая форма с nn.Parameter(...) перебиндивала имя поверх buffer-а
+        # и роняла register_buffer-семантику (.to(device) не двигал w_eff).
         if "_override_input_w_mean" in cfg:
             override_w = cfg["_override_input_w_mean"]
             w_init = torch.normal(mean=override_w, std=0.3,
                                   size=(n_input, n_exc))
             w_init = torch.clamp(w_init, 0.0, max(4.0, override_w + 1.0))
-            self.syn_input_exc.w_base = torch.nn.Parameter(w_init, requires_grad=False)
-            self.syn_input_exc.w_eff = w_init.clone()
+            self.syn_input_exc.w_base.copy_(w_init)
+            self.syn_input_exc.w_eff.copy_(w_init)
         # Override входных весов для I (parameter sweep)
         if "_override_input_inh_w_mean" in cfg:
             override_w = cfg["_override_input_inh_w_mean"]
             w_init = torch.normal(mean=override_w, std=0.3,
                                   size=(n_input, n_inh))
             w_init = torch.clamp(w_init, 0.0, max(4.0, override_w + 1.0))
-            self.syn_input_inh.w_base = torch.nn.Parameter(w_init, requires_grad=False)
-            self.syn_input_inh.w_eff = w_init.clone()
+            self.syn_input_inh.w_base.copy_(w_init)
+            self.syn_input_inh.w_eff.copy_(w_init)
 
         # Override conn_prob входных синапсов (для тестов STDP)
         if "_override_input_conn_prob" in cfg:
             cp = cfg["_override_input_conn_prob"]
             # Пересоздаём маски с новой связностью
             mask_exc = (torch.rand(n_input, n_exc) < cp).float()
-            self.syn_input_exc.mask = torch.nn.Parameter(mask_exc, requires_grad=False)
+            self.syn_input_exc.mask.copy_(mask_exc)
             mask_inh = (torch.rand(n_input, n_inh) < cp).float()
-            self.syn_input_inh.mask = torch.nn.Parameter(mask_inh, requires_grad=False)
+            self.syn_input_inh.mask.copy_(mask_inh)
 
         # --- Астроциты ---
         astro_cfg = get_nested(cfg, "astrocytes", default={})
