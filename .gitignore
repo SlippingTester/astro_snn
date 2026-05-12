@@ -31,6 +31,9 @@ results_archive/
 # должны быть в индексе git). HDF5-снапшоты по-прежнему gitignored.
 !results/etap_5_mgluR/
 !results/etap_5_mgluR/*.png
+!results/etap_5_mgluR/*.json
+!results/etap_5_mgluR/sweep_outputs/
+!results/etap_5_mgluR/sweep_outputs/*.json
 results/etap_5_mgluR/*.h5
 
 # Этап 5 A_test — графики и численные результаты для главы 3 ВКР.

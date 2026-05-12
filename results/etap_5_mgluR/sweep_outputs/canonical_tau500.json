@@ -1,0 +1,13 @@
+{
+  "e_rate_hz": 21.6734375,
+  "i_rate_hz": 29.262109375,
+  "ca_max": 0.6053493022918701,
+  "a_astro_mean_steady": 1.0,
+  "w_eff_max": 1.5007057189941406,
+  "interference_A_to_B": 0.9996511936187744,
+  "tau_decay_ms_used": 500.0,
+  "tau_rise_ms_used": 500.0,
+  "n_steps": 400000,
+  "dt_ms": 0.1,
+  "wall_time_s": 634.84
+}
