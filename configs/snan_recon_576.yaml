@@ -1,0 +1,132 @@
+# Configuration for SNAN-разведка Этап 8, P.3 — n_exc=576.
+#
+# Этот конфиг — ДУБЛЬ configs/baseline.yaml (Путь 1 по P2_scaling_study.md
+# §Q2), отличается ТОЛЬКО двумя параметрами:
+#   architecture.n_excitatory: 256 → 576
+#   architecture.n_inhibitory: 64 → 144
+#
+# Это даёт:
+#   n_astrocytes = 576 / (4·4) = 36 (квадратный — sqrt(36) = 6)
+#   grid_size = 6 → решётка 6×6 (валидна для gap-junction adj)
+#   n_inh/n_exc = 144/576 = 25% (сохранён baseline ratio)
+#
+# load_config() не поддерживает extends: — поэтому дублируем весь файл.
+# При синхронизации с baseline.yaml в будущем — обновлять оба.
+#
+# Используется ТОЛЬКО в P.3 (A2.5 separability sweep) на ветке gpu-migration.
+# Не для регрессионного прогона.
+
+# ============================================================
+# SNAN recon ×2 (n_exc=576) — derived from baseline.yaml
+# ============================================================
+
+# --- Runtime ---
+runtime:
+  device: 'auto'
+
+# --- Система мониторинга ---
+monitoring:
+  enabled: false
+  buffer_size: 1000
+  record_voltage: true
+  record_isi: true
+  snapshot_path: null
+
+# --- Параметры симуляции ---
+simulation:
+  dt: 0.1
+  duration: 500.0
+  seed: 42
+
+# --- Архитектура сети (отличается от baseline) ---
+architecture:
+  n_excitatory: 576       # baseline: 256
+  n_inhibitory: 144       # baseline: 64
+  n_input: 64             # без изменений (паттерны 8x8)
+  connection_prob: 0.2    # без изменений
+  astrocyte_domain_size: 4  # без изменений → 36 астроцитов, 6×6 грид
+
+# --- LIF-нейроны ---
+neurons:
+  excitatory:
+    tau_m: 20.0
+    v_rest: -65.0
+    v_threshold: -50.0
+    v_reset: -70.0
+    t_ref: 5.0
+    r_membrane: 60.0
+
+  inhibitory:
+    tau_m: 10.0
+    v_rest: -65.0
+    v_threshold: -50.0
+    v_reset: -70.0
+    t_ref: 2.0
+    r_membrane: 30.0
+
+# --- Синапсы ---
+synapses:
+  w_exc_mean: 0.5
+  w_exc_std: 0.1
+  w_inh_mean: 0.5
+  w_inh_std: 0.1
+  w_min: 0.0
+  w_max: 1.0
+  delay_min: 1.0
+  delay_max: 5.0
+  ampa:
+    tau_rise: 1.0
+    tau_decay: 5.0
+  gaba:
+    tau_rise: 1.0
+    tau_decay: 10.0
+
+# --- Астроциты ---
+astrocytes:
+  tau_ca: 3000.0
+  ca_base: 0.05
+  ca_threshold: 0.3
+  alpha: 10.0
+  gamma: 2.0
+  use_sigmoid: false
+  sigmoid_slope: 10.0
+  overlap_sigma: 0.0
+
+  gap_junction:
+    enabled: true
+    g_gap: 0.05
+    dynamic_gap: true
+    k_half: 0.1
+    gap_form: "linear_denom"
+
+# --- mGluR-кинетика ---
+mgluR:
+  use_mgluR: true
+  tau_rise_ms: 500.0
+  tau_decay_ms: 2000.0
+
+# --- STDP ---
+stdp:
+  a_plus: 0.01
+  a_minus: 0.01
+  tau_plus: 20.0
+  tau_minus: 20.0
+  learning_rate: 0.01
+  w_min: 0.0
+  w_max: 1.0
+
+# --- Ситуационное обучение ---
+situational_learning:
+  pool_size: 7
+  n_cycles: 9
+  presentation_time: 200.0
+  pretraining_epochs: 10
+
+# --- Тестирование ---
+testing:
+  noise_levels: [0.0, 0.1, 0.2, 0.3]
+  n_test_patterns: 10
+  pattern_size: 8
+
+# --- Override-ключи ---
+_override_input_conn_prob: 0.8
