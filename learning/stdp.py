@@ -49,6 +49,7 @@ class STDPLearner(nn.Module):
         learning_rate: float = 0.01,
         dt: float = 0.1,
         aggregation: str = "mean",
+        learning_enabled: bool = True,
     ) -> None:
         super().__init__()
         self.n_pre = n_pre
@@ -66,6 +67,11 @@ class STDPLearner(nn.Module):
             raise ValueError(
                 f"aggregation must be 'mean' or 'sum', got {aggregation!r}")
         self.aggregation = aggregation
+        # Этап 8: флаг заморозки обучения. Default=True — бит-в-бит со
+        # старым поведением (canonical regression). При False — трассы
+        # обновляются как обычно, но возвращаемый dw = 0 (синапсы не
+        # сдвигают w_base). Управляется через set_learning_enabled().
+        self.learning_enabled = learning_enabled
 
         # Трассы (eligibility traces)
         self.register_buffer("trace_pre", torch.zeros(n_pre))
@@ -77,6 +83,17 @@ class STDPLearner(nn.Module):
         """Сброс трасс."""
         self.trace_pre.zero_()
         self.trace_post.zero_()
+
+    def set_learning_enabled(self, enabled: bool) -> None:
+        """Включить/выключить обновление весов через STDP.
+
+        При ``enabled=False`` трассы продолжают обновляться, но
+        ``forward(...)`` возвращает нулевой ``dw`` — синапсы не сдвигают
+        ``w_base``. Это используется в SNAN-протоколе (Этап 8) для
+        замораживания плотности связей после pretrain-фазы без артефактов
+        холодного старта трасс при последующем переключении обратно.
+        """
+        self.learning_enabled = bool(enabled)
 
     def _allocate_traces(self, pre_shape: tuple[int, ...],
                           post_shape: tuple[int, ...]) -> None:
@@ -138,35 +155,53 @@ class STDPLearner(nn.Module):
             if self.trace_pre.dim() == 1 or self.trace_pre.shape[0] != B:
                 self.set_batch_size(B)
 
-        # Шаг 1: Затухание трасс
+        # Шаг 1: Затухание трасс (ВСЕГДА — независимо от learning_enabled).
         self.trace_pre *= (1 - self.dt / self.tau_plus)
         self.trace_post *= (1 - self.dt / self.tau_minus)
 
         # Шаг 2-3: Потенциация / депрессия.
+        # Этап 8: вычисление dw_plus/dw_minus происходит только при
+        # learning_enabled=True. При False — трассы обновляются (Шаг 4),
+        # но возвращаемый dw = 0, и веса не сдвигаются. Бит-в-бит порядок
+        # FP-операций при learning_enabled=True сохранён.
         if was_1d:
             # Legacy путь, бит-в-бит со старым кодом.
-            dw_plus = self.a_plus * torch.outer(self.trace_pre, post_spikes)
-            dw_minus = -self.a_minus * torch.outer(pre_spikes, self.trace_post)
+            if self.learning_enabled:
+                dw_plus = self.a_plus * torch.outer(self.trace_pre, post_spikes)
+                dw_minus = -self.a_minus * torch.outer(pre_spikes, self.trace_post)
             # Шаг 4: Обновляем трассы спайкнувших (ПОСЛЕ вычисления dw!)
             self.trace_pre = self.trace_pre * (1 - pre_spikes) + pre_spikes
             self.trace_post = self.trace_post * (1 - post_spikes) + post_spikes
             # Шаг 5: Суммарное обновление, только для существующих связей.
-            dw = (dw_plus + dw_minus) * mask * self.learning_rate
+            if self.learning_enabled:
+                dw = (dw_plus + dw_minus) * mask * self.learning_rate
+            else:
+                dw = torch.zeros(
+                    self.n_pre, self.n_post,
+                    device=self.trace_pre.device, dtype=self.trace_pre.dtype,
+                )
         else:
             # Batched путь: outer → einsum, агрегация по B.
-            # dw_plus[b, i, j] = a_plus * trace_pre[b, i] * post_spikes[b, j]
-            dw_plus = self.a_plus * torch.einsum(
-                'bi,bj->bij', self.trace_pre, post_spikes)
-            # dw_minus[b, i, j] = -a_minus * pre_spikes[b, i] * trace_post[b, j]
-            dw_minus = -self.a_minus * torch.einsum(
-                'bi,bj->bij', pre_spikes, self.trace_post)
+            if self.learning_enabled:
+                # dw_plus[b, i, j] = a_plus * trace_pre[b, i] * post_spikes[b, j]
+                dw_plus = self.a_plus * torch.einsum(
+                    'bi,bj->bij', self.trace_pre, post_spikes)
+                # dw_minus[b, i, j] = -a_minus * pre_spikes[b, i] * trace_post[b, j]
+                dw_minus = -self.a_minus * torch.einsum(
+                    'bi,bj->bij', pre_spikes, self.trace_post)
             self.trace_pre = self.trace_pre * (1 - pre_spikes) + pre_spikes
             self.trace_post = self.trace_post * (1 - post_spikes) + post_spikes
-            dw_batched = (dw_plus + dw_minus) * mask * self.learning_rate
-            # Агрегация по batch. Цель — вернуть shared (n_pre, n_post).
-            if self.aggregation == "mean":
-                dw = dw_batched.mean(dim=0)
-            else:  # "sum"
-                dw = dw_batched.sum(dim=0)
+            if self.learning_enabled:
+                dw_batched = (dw_plus + dw_minus) * mask * self.learning_rate
+                # Агрегация по batch. Цель — вернуть shared (n_pre, n_post).
+                if self.aggregation == "mean":
+                    dw = dw_batched.mean(dim=0)
+                else:  # "sum"
+                    dw = dw_batched.sum(dim=0)
+            else:
+                dw = torch.zeros(
+                    self.n_pre, self.n_post,
+                    device=self.trace_pre.device, dtype=self.trace_pre.dtype,
+                )
 
         return dw
