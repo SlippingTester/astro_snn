@@ -20,6 +20,7 @@ import matplotlib
 matplotlib.use("Agg", force=True)
 import matplotlib.pyplot as plt
 import numpy as np
+import torch
 
 # repo root is parent of "scripts/"
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +32,7 @@ from experiments.snan.patterns import (  # noqa: E402
     hamming_distance,
     pairwise_overlap,
     pattern_density,
+    to_input_vector,
 )
 
 
@@ -39,6 +41,80 @@ RESULTS_JSON = REPO_ROOT / "results" / "etap_8_recon.json"
 
 OVERLAP_THRESHOLD = 0.50
 MIN_HAMMING_DISTANCE = 12
+
+# Pass-критерии A2/A4.
+A2_RECALL_CORR_THRESHOLD = 0.5
+
+
+def _set_gamma(net, value: float) -> None:
+    """Безопасно установить γ астроцитов независимо от типа атрибута.
+
+    В текущей реализации astrocyte.AstrocyteLayer хранит gamma как Python
+    float (`self.gamma = gamma` в __init__). Защитная проверка на
+    torch.Tensor оставлена на случай, если в будущем gamma переведут в
+    register_buffer (например, ради .to(device) совместимости).
+    """
+    gamma_attr = net.astrocytes.gamma
+    if isinstance(gamma_attr, torch.Tensor):
+        net.astrocytes.gamma.fill_(value)
+    else:
+        net.astrocytes.gamma = float(value)
+    assert float(net.astrocytes.gamma) == float(value)
+
+
+def _correlation(a: torch.Tensor, b: torch.Tensor) -> float:
+    """Pearson correlation между двумя 1D-тензорами."""
+    a = a - a.mean()
+    b = b - b.mean()
+    denom = (a.norm() * b.norm()).item()
+    if denom < 1e-12:
+        return 0.0
+    return float((a * b).sum().item() / denom)
+
+
+def _poisson_step(
+    input_vec: torch.Tensor,
+    rate_hz: float,
+    dt_ms: float,
+    rng: torch.Generator,
+) -> torch.Tensor:
+    """Один шаг Poisson-генератора входных спайков.
+
+    spike_prob[i] = rate_hz * dt_ms * 1e-3 * input_vec[i]
+    """
+    prob = input_vec * (rate_hz * dt_ms * 1e-3)
+    return (torch.rand(input_vec.shape[0], generator=rng) < prob).float()
+
+
+def _classify_histogram(
+    w: torch.Tensor, w_min: float, w_max: float
+) -> tuple[str, dict[str, float]]:
+    """Классификация формы гистограммы w_base после pretrain.
+
+    Возвращает (class_name, stats) где stats содержит fraction_low/mid/high
+    относительно равных третей диапазона [w_min, w_max].
+    """
+    third = (w_max - w_min) / 3
+    low_cut = w_min + third
+    high_cut = w_max - third
+    frac_low = float((w < low_cut).float().mean().item())
+    frac_high = float((w >= high_cut).float().mean().item())
+    frac_mid = float(((w >= low_cut) & (w < high_cut)).float().mean().item())
+
+    if frac_low + frac_high > 0.6 and frac_mid < 0.3:
+        cls = "bimodal"
+    elif frac_high > 0.6:
+        cls = "unimodal_high"
+    elif frac_low > 0.6:
+        cls = "unimodal_low"
+    else:
+        cls = "unimodal_near_initial"
+
+    return cls, {
+        "fraction_low": frac_low,
+        "fraction_mid": frac_mid,
+        "fraction_high": frac_high,
+    }
 
 
 def _load_results() -> dict[str, Any]:
@@ -158,6 +234,389 @@ def run_a1() -> dict[str, Any]:
     return summary
 
 
+def run_a2(
+    seed: int = 42,
+    pattern_name: str = "K",
+    n_repetitions: int = 10,
+    presentation_ms: float = 200.0,
+    silence_ms: float = 50.0,
+    recall_ms: float = 500.0,
+    poisson_rate_hz: float = 50.0,
+    imprint_window_ms: tuple[float, float] = (50.0, 200.0),
+    recall_window_ms: tuple[float, float] = (100.0, 500.0),
+) -> dict[str, Any]:
+    """A2 — STDP-обучение на одном паттерне K и recall без шума.
+
+    Pretrain: γ=0, STDP on, ``n_repetitions`` × ``presentation_ms`` мс с
+    Poisson 50 Гц на активных входах + ``silence_ms`` мс молчания между
+    предъявлениями. Imprint — средняя firing rate exc-нейронов в окне
+    ``imprint_window_ms`` от начала ПОСЛЕДНЕГО предъявления.
+
+    Recall: STDP заморожен (``learning_enabled=False``, трассы продолжают
+    обновляться), γ остаётся = 0 для чистоты теста STDP-сходимости.
+    Pattern K без шума, ``recall_ms`` мс. Firing rate в окне
+    ``recall_window_ms``; коррелируется с imprint.
+
+    γ восстанавливается до 2.0 в конце (на случай повторного использования
+    объекта net).
+    """
+    from network.acm_snn import ACMSNNNetwork
+    from utils.config import load_config
+
+    cfg_path = REPO_ROOT / "configs" / "baseline.yaml"
+    cfg = load_config(cfg_path)
+    dt = cfg["simulation"]["dt"]
+
+    # Net init: фиксируем глобальный seed → детерминистичный
+    # weight/mask-init, идентичный canonical-прогону.
+    torch.manual_seed(seed)
+    net = ACMSNNNetwork(config=cfg)
+
+    # γ=0 (pretrain в чисто-SNN режиме согласно §1.3).
+    _set_gamma(net, 0.0)
+
+    # Параметры в шагах.
+    presentation_steps = int(round(presentation_ms / dt))
+    silence_steps = int(round(silence_ms / dt))
+    recall_steps = int(round(recall_ms / dt))
+    imprint_start = int(round(imprint_window_ms[0] / dt))
+    imprint_end = int(round(imprint_window_ms[1] / dt))
+    recall_start = int(round(recall_window_ms[0] / dt))
+    recall_end = int(round(recall_window_ms[1] / dt))
+
+    n_exc = net.n_exc
+    n_input = net.n_input
+    pattern = PATTERNS[pattern_name]
+    input_vec = to_input_vector(pattern)
+
+    # Отдельный RNG для Poisson-входа: не контаминирует глобальное
+    # состояние, делает прогон детерминированным независимо от net init.
+    input_rng = torch.Generator()
+    input_rng.manual_seed(seed)
+
+    # Snapshot w_base ДО pretrain.
+    w_base_before = net.syn_exc_exc.w_base.detach().clone()
+    mask = net.syn_exc_exc.mask
+    n_active_synapses = int(mask.sum().item())
+    w_active_before = w_base_before[mask > 0]
+    initial_mean = float(w_active_before.mean().item())
+
+    # Reset state (мембрана, трассы, Ca²⁺, синаптические токи).
+    net.reset()
+
+    # Imprint accumulator — суммируем спайки exc в окне последнего предъявления.
+    imprint_spikes_accum = torch.zeros(n_exc)
+
+    # Диагностические трассы (биниг по 10 мс).
+    bin_steps = int(round(10.0 / dt))  # 100 шагов = 10 мс
+    diag_input: list[int] = []
+    diag_exc: list[int] = []
+    diag_inh: list[int] = []
+    diag_label: list[str] = []  # 'P' презентация / 'S' silence
+
+    def _flush_bin(label: str, ibuf: int, ebuf: int, hbuf: int) -> None:
+        diag_input.append(ibuf)
+        diag_exc.append(ebuf)
+        diag_inh.append(hbuf)
+        diag_label.append(label)
+
+    # === PRETRAIN ===
+    for rep in range(n_repetitions):
+        is_last = (rep == n_repetitions - 1)
+        # Предъявление паттерна.
+        bin_i = bin_e = bin_h = 0
+        bin_count = 0
+        for s in range(presentation_steps):
+            spikes_in = _poisson_step(input_vec, poisson_rate_hz, dt, input_rng)
+            result = net.step(spikes_in, learn=True)
+            if is_last and imprint_start <= s < imprint_end:
+                imprint_spikes_accum += result["exc_spikes"]
+            bin_i += int(spikes_in.sum().item())
+            bin_e += int(result["exc_spikes"].sum().item())
+            bin_h += int(result["inh_spikes"].sum().item())
+            bin_count += 1
+            if bin_count == bin_steps:
+                _flush_bin("P", bin_i, bin_e, bin_h)
+                bin_i = bin_e = bin_h = 0
+                bin_count = 0
+        if bin_count > 0:
+            _flush_bin("P", bin_i, bin_e, bin_h)
+        # Inter-pattern silence.
+        zero_in = torch.zeros(n_input)
+        bin_i = bin_e = bin_h = 0
+        bin_count = 0
+        for _ in range(silence_steps):
+            result = net.step(zero_in, learn=True)
+            bin_e += int(result["exc_spikes"].sum().item())
+            bin_h += int(result["inh_spikes"].sum().item())
+            bin_count += 1
+            if bin_count == bin_steps:
+                _flush_bin("S", bin_i, bin_e, bin_h)
+                bin_i = bin_e = bin_h = 0
+                bin_count = 0
+        if bin_count > 0:
+            _flush_bin("S", bin_i, bin_e, bin_h)
+
+    # Imprint firing rate (Hz) — спайки / длительность окна (в секундах).
+    imprint_window_s = (imprint_window_ms[1] - imprint_window_ms[0]) / 1000.0
+    imprint = imprint_spikes_accum / imprint_window_s  # (n_exc,) Hz
+
+    # Snapshot w_base ПОСЛЕ pretrain.
+    w_base_after = net.syn_exc_exc.w_base.detach().clone()
+    w_active_after = w_base_after[mask > 0]
+    w_min = float(net.syn_exc_exc.w_min)
+    w_max = float(net.syn_exc_exc.w_max)
+
+    hist_class, hist_fractions = _classify_histogram(
+        w_active_after, w_min, w_max
+    )
+    bimodality_fraction = (
+        hist_fractions["fraction_low"] + hist_fractions["fraction_high"]
+    )
+
+    # === RECALL ===
+    net.stdp_ee.set_learning_enabled(False)
+
+    recall_rate_accum = torch.zeros(n_exc)
+    recall_spikes_history: list[torch.Tensor] = []
+    recall_diag_input: list[int] = []
+    recall_diag_exc: list[int] = []
+    recall_diag_inh: list[int] = []
+
+    # Отдельный seed для recall-входа (детерминизм, но другой поток).
+    recall_rng = torch.Generator()
+    recall_rng.manual_seed(seed + 1)
+
+    bin_i = bin_e = bin_h = 0
+    bin_count = 0
+    for s in range(recall_steps):
+        spikes_in = _poisson_step(input_vec, poisson_rate_hz, dt, recall_rng)
+        result = net.step(spikes_in, learn=True)  # learn=True OK: dw=0 через флаг
+        recall_spikes_history.append(result["exc_spikes"].detach().clone())
+        if recall_start <= s < recall_end:
+            recall_rate_accum += result["exc_spikes"]
+        bin_i += int(spikes_in.sum().item())
+        bin_e += int(result["exc_spikes"].sum().item())
+        bin_h += int(result["inh_spikes"].sum().item())
+        bin_count += 1
+        if bin_count == bin_steps:
+            recall_diag_input.append(bin_i)
+            recall_diag_exc.append(bin_e)
+            recall_diag_inh.append(bin_h)
+            bin_i = bin_e = bin_h = 0
+            bin_count = 0
+    if bin_count > 0:
+        recall_diag_input.append(bin_i)
+        recall_diag_exc.append(bin_e)
+        recall_diag_inh.append(bin_h)
+
+    recall_window_s = (recall_window_ms[1] - recall_window_ms[0]) / 1000.0
+    recall_rate = recall_rate_accum / recall_window_s
+
+    recall_corr = _correlation(recall_rate, imprint)
+
+    # Восстанавливаем γ=2 (безопасность: net мог бы переиспользоваться).
+    _set_gamma(net, 2.0)
+    net.stdp_ee.set_learning_enabled(True)
+
+    # Сохраняем imprint-тензор отдельным файлом.
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    torch.save(imprint, RESULTS_DIR / f"A2_imprint_{pattern_name}.pt")
+
+    # Сводка диагностики (для отчёта чекпоинта при fail).
+    pretrain_total_input = sum(diag_input)
+    pretrain_total_exc = sum(diag_exc)
+    pretrain_total_inh = sum(diag_inh)
+    recall_total_input = sum(recall_diag_input)
+    recall_total_exc = sum(recall_diag_exc)
+    recall_total_inh = sum(recall_diag_inh)
+
+    summary = {
+        "pattern": pattern_name,
+        "seed": seed,
+        "n_repetitions": n_repetitions,
+        "presentation_ms": presentation_ms,
+        "silence_ms": silence_ms,
+        "poisson_rate_hz": poisson_rate_hz,
+        "imprint_window_ms": list(imprint_window_ms),
+        "recall_window_ms": list(recall_window_ms),
+        "gamma_pretrain": 0.0,
+        "gamma_recall": 0.0,
+        "n_active_synapses": n_active_synapses,
+        "pretrain_w_base_mean_before": round(initial_mean, 6),
+        "pretrain_w_base_mean_after": round(
+            float(w_active_after.mean().item()), 6
+        ),
+        "pretrain_w_base_std_before": round(
+            float(w_active_before.std().item()), 6
+        ),
+        "pretrain_w_base_std_after": round(
+            float(w_active_after.std().item()), 6
+        ),
+        "pretrain_w_base_min_after": round(
+            float(w_active_after.min().item()), 6
+        ),
+        "pretrain_w_base_max_after": round(
+            float(w_active_after.max().item()), 6
+        ),
+        "pretrain_w_base_fraction_low": round(hist_fractions["fraction_low"], 4),
+        "pretrain_w_base_fraction_mid": round(hist_fractions["fraction_mid"], 4),
+        "pretrain_w_base_fraction_high": round(
+            hist_fractions["fraction_high"], 4
+        ),
+        "pretrain_w_base_bimodality": round(bimodality_fraction, 4),
+        "pretrain_w_base_histogram_class": hist_class,
+        "imprint_mean_hz": round(float(imprint.mean().item()), 4),
+        "imprint_std_hz": round(float(imprint.std().item()), 4),
+        "imprint_min_hz": round(float(imprint.min().item()), 4),
+        "imprint_max_hz": round(float(imprint.max().item()), 4),
+        "imprint_sparsity_above_1hz": round(
+            float((imprint > 1.0).float().mean().item()), 4
+        ),
+        "recall_corr_no_noise": round(recall_corr, 4),
+        "recall_firing_rate_mean_hz": round(
+            float(recall_rate.mean().item()), 4
+        ),
+        "recall_firing_rate_max_hz": round(
+            float(recall_rate.max().item()), 4
+        ),
+        "pass_threshold": A2_RECALL_CORR_THRESHOLD,
+        "all_pass": bool(recall_corr >= A2_RECALL_CORR_THRESHOLD),
+        "diagnostic": {
+            "pretrain_total_input_spikes": pretrain_total_input,
+            "pretrain_total_exc_spikes": pretrain_total_exc,
+            "pretrain_total_inh_spikes": pretrain_total_inh,
+            "recall_total_input_spikes": recall_total_input,
+            "recall_total_exc_spikes": recall_total_exc,
+            "recall_total_inh_spikes": recall_total_inh,
+        },
+    }
+
+    # === PLOT 4-панель ===
+    fig, axes = plt.subplots(2, 2, figsize=(13, 9))
+    ax_hb, ax_ha, ax_rast, ax_rate = axes.flat
+
+    # (a) Гистограмма w_base ДО.
+    ax_hb.hist(
+        w_active_before.numpy(), bins=40,
+        range=(w_min, w_max), color="steelblue", edgecolor="black",
+    )
+    ax_hb.set_title(
+        f"(a) w_base before pretrain  "
+        f"mean={initial_mean:.3f}, std={w_active_before.std():.3f}"
+    )
+    ax_hb.set_xlabel("w_base"); ax_hb.set_ylabel("count")
+
+    # (b) Гистограмма w_base ПОСЛЕ.
+    ax_ha.hist(
+        w_active_after.numpy(), bins=40,
+        range=(w_min, w_max), color="indianred", edgecolor="black",
+    )
+    ax_ha.set_title(
+        f"(b) w_base after pretrain  "
+        f"mean={w_active_after.mean():.3f}, std={w_active_after.std():.3f}\n"
+        f"class={hist_class}, "
+        f"low={hist_fractions['fraction_low']:.2f}, "
+        f"mid={hist_fractions['fraction_mid']:.2f}, "
+        f"high={hist_fractions['fraction_high']:.2f}"
+    )
+    ax_ha.set_xlabel("w_base"); ax_ha.set_ylabel("count")
+
+    # (c) Raster plot recall (exc spikes).
+    rast = torch.stack(recall_spikes_history).numpy()  # (steps, n_exc)
+    t_ms = np.arange(rast.shape[0]) * dt
+    spike_times, spike_neurons = np.where(rast > 0)
+    ax_rast.scatter(
+        t_ms[spike_times], spike_neurons,
+        s=1, color="black", marker=".",
+    )
+    ax_rast.set_xlim(0, recall_ms)
+    ax_rast.set_ylim(-1, n_exc)
+    ax_rast.axvline(recall_window_ms[0], color="green", linestyle="--",
+                    label=f"recall window {recall_window_ms[0]:.0f}–"
+                          f"{recall_window_ms[1]:.0f} ms")
+    ax_rast.axvline(recall_window_ms[1], color="green", linestyle="--")
+    ax_rast.set_title(f"(c) recall raster (γ={0.0}, STDP frozen)")
+    ax_rast.set_xlabel("t, ms"); ax_rast.set_ylabel("exc neuron")
+    ax_rast.legend(loc="upper right", fontsize=8)
+
+    # (d) Firing rate vector recall vs imprint.
+    order = torch.argsort(imprint, descending=True)
+    ax_rate.plot(imprint[order].numpy(), label="imprint (last pretrain)",
+                 color="steelblue")
+    ax_rate.plot(recall_rate[order].numpy(), label="recall (no noise)",
+                 color="indianred", alpha=0.85)
+    ax_rate.set_title(
+        f"(d) firing rate vs imprint  corr={recall_corr:.3f}, "
+        f"threshold={A2_RECALL_CORR_THRESHOLD:.1f}, "
+        f"pass={summary['all_pass']}"
+    )
+    ax_rate.set_xlabel("exc neuron (sorted by imprint)")
+    ax_rate.set_ylabel("firing rate, Hz")
+    ax_rate.legend(loc="upper right")
+
+    fig.suptitle(
+        f"A2: single-pattern STDP convergence (pattern={pattern_name}, "
+        f"γ=0, seed={seed})", fontsize=13,
+    )
+    fig.tight_layout()
+    fig.savefig(RESULTS_DIR / "A2_single_pattern.png", dpi=120)
+    plt.close(fig)
+
+    # === Диагностический plot: спайки/10мс по времени ===
+    fig2, (ax_p, ax_r) = plt.subplots(2, 1, figsize=(13, 7), sharey=True)
+
+    # Pretrain: ось X = real time от 0 до n_reps * (presentation+silence) мс.
+    t_pre = np.arange(len(diag_input)) * 10.0  # ms
+    ax_p.plot(t_pre, diag_input, label="input spikes/10ms",
+              color="gray", lw=0.7)
+    ax_p.plot(t_pre, diag_exc, label="exc spikes/10ms",
+              color="indianred", lw=0.9)
+    ax_p.plot(t_pre, diag_inh, label="inh spikes/10ms",
+              color="steelblue", lw=0.9)
+    # Закрасить silence-бины.
+    for i, lab in enumerate(diag_label):
+        if lab == "S":
+            ax_p.axvspan(t_pre[i] - 5, t_pre[i] + 5, color="lightgray",
+                         alpha=0.3, lw=0)
+    ax_p.set_title(
+        f"pretrain ({n_repetitions} reps × {presentation_ms:.0f}+"
+        f"{silence_ms:.0f} ms, γ=0, STDP on). "
+        f"totals: input={pretrain_total_input}, "
+        f"exc={pretrain_total_exc}, inh={pretrain_total_inh}"
+    )
+    ax_p.set_xlabel("t, ms (cumulative pretrain)")
+    ax_p.set_ylabel("spikes per 10 ms (whole population)")
+    ax_p.legend(loc="upper right", fontsize=9)
+
+    t_rec = np.arange(len(recall_diag_input)) * 10.0
+    ax_r.plot(t_rec, recall_diag_input, label="input spikes/10ms",
+              color="gray", lw=0.7)
+    ax_r.plot(t_rec, recall_diag_exc, label="exc spikes/10ms",
+              color="indianred", lw=0.9)
+    ax_r.plot(t_rec, recall_diag_inh, label="inh spikes/10ms",
+              color="steelblue", lw=0.9)
+    ax_r.axvline(recall_window_ms[0], color="green", linestyle="--",
+                 label="recall window")
+    ax_r.axvline(recall_window_ms[1], color="green", linestyle="--")
+    ax_r.set_title(
+        f"recall ({recall_ms:.0f} ms, γ=0, STDP frozen). "
+        f"totals: input={recall_total_input}, "
+        f"exc={recall_total_exc}, inh={recall_total_inh}"
+    )
+    ax_r.set_xlabel("t, ms (recall)"); ax_r.set_ylabel("spikes per 10 ms")
+    ax_r.legend(loc="upper right", fontsize=9)
+
+    fig2.suptitle(
+        f"A2 diagnostic: population spike rate over time", fontsize=13,
+    )
+    fig2.tight_layout()
+    fig2.savefig(RESULTS_DIR / "A2_diagnostic.png", dpi=120)
+    plt.close(fig2)
+
+    return summary
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -174,7 +633,10 @@ def main(argv: list[str] | None = None) -> int:
 
     done = set(results["_meta"]["sub_experiments_done"])
 
-    targets = ["A1"] if args.subexp == "all" else [args.subexp]
+    targets = (
+        ["A1", "A2", "A3", "A4", "A5"] if args.subexp == "all"
+        else [args.subexp]
+    )
     for tag in targets:
         if tag == "A1":
             print("[A1] running pattern analysis...", file=sys.stderr)
@@ -184,6 +646,18 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 f"[A1] max overlap={summary['max_pairwise_overlap']:.3f}, "
                 f"min Hamming={summary['min_hamming_distance']}, "
+                f"all_pass={summary['all_pass']}",
+                file=sys.stderr,
+            )
+        elif tag == "A2":
+            print("[A2] running single-pattern STDP convergence...",
+                  file=sys.stderr)
+            summary = run_a2()
+            results["A2_single_pattern"] = summary
+            done.add("A2")
+            print(
+                f"[A2] hist_class={summary['pretrain_w_base_histogram_class']}, "
+                f"recall_corr={summary['recall_corr_no_noise']:.3f}, "
                 f"all_pass={summary['all_pass']}",
                 file=sys.stderr,
             )
