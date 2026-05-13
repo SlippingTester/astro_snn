@@ -78,11 +78,32 @@ def _poisson_step(
     dt_ms: float,
     rng: torch.Generator,
 ) -> torch.Tensor:
-    """Один шаг Poisson-генератора входных спайков.
+    """Один шаг Poisson-генератора входных спайков (моно-rate, legacy).
 
     spike_prob[i] = rate_hz * dt_ms * 1e-3 * input_vec[i]
     """
     prob = input_vec * (rate_hz * dt_ms * 1e-3)
+    return (torch.rand(input_vec.shape[0], generator=rng) < prob).float()
+
+
+def _poisson_step_dual(
+    input_vec: torch.Tensor,
+    active_rate_hz: float,
+    inactive_rate_hz: float,
+    dt_ms: float,
+    rng: torch.Generator,
+) -> torch.Tensor:
+    """Один шаг Poisson-генератора с разными rates для active/inactive пикселей.
+
+    Используется в A2/A4 после методологической ревизии 13.05.2026
+    (см. A2_methodology_revision в results JSON):
+        active pixel (input_vec[i] = 1) → active_rate_hz
+        inactive pixel (input_vec[i] = 0) → inactive_rate_hz (noise floor)
+    """
+    rate_per_neuron = (
+        input_vec * active_rate_hz + (1.0 - input_vec) * inactive_rate_hz
+    )
+    prob = rate_per_neuron * (dt_ms * 1e-3)
     return (torch.rand(input_vec.shape[0], generator=rng) < prob).float()
 
 
@@ -234,6 +255,169 @@ def run_a1() -> dict[str, Any]:
     return summary
 
 
+A2_METHODOLOGY_REVISION = {
+    "date": "2026-05-13",
+    "trigger": "A2 v1 failed: 0 exc / 0 inh spikes за 30 000 шагов",
+    "failed_commit": "4646824",
+    "old_spec_section": "TASK_etap_8_recon.md §B.1 (active=50 Гц, inactive=0 Гц)",
+    "new_spec": {
+        "active_pixel_rate_hz": 80.0,
+        "inactive_pixel_rate_hz": 10.0,
+        "inter_presentation_silence_rate_hz": 0.0,
+    },
+    "reason": (
+        "Чистая §B.1 (active=50 Hz, inactive=0 Hz) даёт total input rate "
+        "≈ 750 Гц для pattern K (density 23%) — недостаточно, чтобы "
+        "преодолеть feed-forward inhibition (input→inh w=2.0, "
+        "inh→exc w=2.5). Сеть остаётся под порогом ∀t. Ревизия "
+        "поднимает active до 80 Hz и добавляет noise floor 10 Hz на "
+        "неактивные входы — аналогично canonical baseline "
+        "(experiments/acm_vs_snn.py:generate_switching_input). "
+        "Silence (между предъявлениями) остаётся 0 Hz на всех входах — "
+        "сохраняет смысл 'silence' для затухания трасс STDP."
+    ),
+    "noise_floor_vs_salt_and_pepper": (
+        "noise floor 10 Hz — фоновый драйв на пикселях, которые в "
+        "битмапе = 0. Salt-and-pepper noise (для testing) — битовая "
+        "порча самой битмапы (флип пикселей 0↔1) ДО конвертации в "
+        "Poisson rates. Это разные механизмы и применяются вместе: "
+        "сначала s&p флипает биты, затем active=80 / inactive=10 Hz "
+        "конвертирует получившуюся (зашумлённую) битмапу в Poisson."
+    ),
+    "sanity_check_required": (
+        "Перед полным A2 — sanity check (run_a2_sanity): 500 мс γ=0, "
+        "STDP off, замер mean exc firing rate. Pass: 5–25 Гц. "
+        "Out-of-range → стоп для калибровки."
+    ),
+}
+
+
+def run_a2_sanity(
+    seed: int = 42,
+    pattern_name: str = "K",
+    duration_ms: float = 500.0,
+    active_rate_hz: float = 80.0,
+    inactive_rate_hz: float = 10.0,
+) -> dict[str, Any]:
+    """Q1 sanity-check перед полным A2.
+
+    Прогон ``duration_ms`` мс паттерна на новых rates, γ=0, STDP off.
+    Замер mean firing rate exc-нейронов. Pass-диапазон [5, 25] Гц.
+    """
+    from network.acm_snn import ACMSNNNetwork
+    from utils.config import load_config
+
+    cfg_path = REPO_ROOT / "configs" / "baseline.yaml"
+    cfg = load_config(cfg_path)
+    dt = cfg["simulation"]["dt"]
+
+    torch.manual_seed(seed)
+    net = ACMSNNNetwork(config=cfg)
+    _set_gamma(net, 0.0)
+    net.stdp_ee.set_learning_enabled(False)
+    net.reset()
+
+    n_steps = int(round(duration_ms / dt))
+    input_vec = to_input_vector(PATTERNS[pattern_name])
+
+    rng = torch.Generator()
+    rng.manual_seed(seed)
+
+    total_input = 0
+    total_exc = 0
+    total_inh = 0
+    bin_steps = int(round(10.0 / dt))
+    diag_input: list[int] = []
+    diag_exc: list[int] = []
+    diag_inh: list[int] = []
+    bin_i = bin_e = bin_h = 0
+    bin_count = 0
+
+    for s in range(n_steps):
+        spikes_in = _poisson_step_dual(
+            input_vec, active_rate_hz, inactive_rate_hz, dt, rng
+        )
+        result = net.step(spikes_in, learn=True)
+        n_in = int(spikes_in.sum().item())
+        n_e = int(result["exc_spikes"].sum().item())
+        n_i = int(result["inh_spikes"].sum().item())
+        total_input += n_in
+        total_exc += n_e
+        total_inh += n_i
+        bin_i += n_in; bin_e += n_e; bin_h += n_i
+        bin_count += 1
+        if bin_count == bin_steps:
+            diag_input.append(bin_i); diag_exc.append(bin_e); diag_inh.append(bin_h)
+            bin_i = bin_e = bin_h = 0
+            bin_count = 0
+    if bin_count > 0:
+        diag_input.append(bin_i); diag_exc.append(bin_e); diag_inh.append(bin_h)
+
+    duration_s = duration_ms / 1000.0
+    mean_exc_hz = total_exc / (net.n_exc * duration_s)
+    mean_inh_hz = total_inh / (net.n_inh * duration_s)
+    mean_input_hz = total_input / (net.n_input * duration_s)
+
+    pass_low, pass_high = 5.0, 25.0
+    if mean_exc_hz < pass_low:
+        verdict = "underdrive"
+        recommendation = "raise active to 100 Hz"
+    elif mean_exc_hz > 40.0:
+        verdict = "overdrive"
+        recommendation = "lower active to 60 Hz"
+    elif mean_exc_hz <= pass_high:
+        verdict = "in_range"
+        recommendation = "proceed to full A2"
+    else:  # 25 < mean_exc_hz <= 40
+        verdict = "high_but_acceptable"
+        recommendation = "borderline — check with student"
+
+    in_range = pass_low <= mean_exc_hz <= pass_high
+
+    # Restore state.
+    _set_gamma(net, 2.0)
+    net.stdp_ee.set_learning_enabled(True)
+
+    # Plot.
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(1, 1, figsize=(11, 4.5))
+    t_ms = np.arange(len(diag_input)) * 10.0
+    ax.plot(t_ms, diag_input, label="input/10ms", color="gray", lw=0.7)
+    ax.plot(t_ms, diag_exc, label="exc/10ms", color="indianred", lw=1.0)
+    ax.plot(t_ms, diag_inh, label="inh/10ms", color="steelblue", lw=1.0)
+    ax.set_title(
+        f"A2 sanity: pattern={pattern_name}, "
+        f"active={active_rate_hz:.0f}Гц, inactive={inactive_rate_hz:.0f}Гц, "
+        f"γ=0, STDP off. mean exc={mean_exc_hz:.2f} Hz "
+        f"({'IN RANGE' if in_range else 'OUT OF RANGE'} [5,25])"
+    )
+    ax.set_xlabel("t, ms"); ax.set_ylabel("spikes per 10 ms")
+    ax.legend(loc="upper right", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(RESULTS_DIR / "A2_sanity.png", dpi=120)
+    plt.close(fig)
+
+    return {
+        "pattern": pattern_name,
+        "seed": seed,
+        "duration_ms": duration_ms,
+        "active_rate_hz": active_rate_hz,
+        "inactive_rate_hz": inactive_rate_hz,
+        "gamma": 0.0,
+        "stdp_enabled": False,
+        "n_input_spikes_total": total_input,
+        "n_exc_spikes_total": total_exc,
+        "n_inh_spikes_total": total_inh,
+        "mean_input_firing_rate_hz": round(mean_input_hz, 4),
+        "mean_exc_firing_rate_hz": round(mean_exc_hz, 4),
+        "mean_inh_firing_rate_hz": round(mean_inh_hz, 4),
+        "pass_range_hz": [pass_low, pass_high],
+        "in_range": in_range,
+        "verdict": verdict,
+        "recommendation": recommendation,
+    }
+
+
 def run_a2(
     seed: int = 42,
     pattern_name: str = "K",
@@ -241,21 +425,28 @@ def run_a2(
     presentation_ms: float = 200.0,
     silence_ms: float = 50.0,
     recall_ms: float = 500.0,
-    poisson_rate_hz: float = 50.0,
+    active_rate_hz: float = 80.0,
+    inactive_rate_hz: float = 10.0,
     imprint_window_ms: tuple[float, float] = (50.0, 200.0),
     recall_window_ms: tuple[float, float] = (100.0, 500.0),
 ) -> dict[str, Any]:
     """A2 — STDP-обучение на одном паттерне K и recall без шума.
 
     Pretrain: γ=0, STDP on, ``n_repetitions`` × ``presentation_ms`` мс с
-    Poisson 50 Гц на активных входах + ``silence_ms`` мс молчания между
-    предъявлениями. Imprint — средняя firing rate exc-нейронов в окне
-    ``imprint_window_ms`` от начала ПОСЛЕДНЕГО предъявления.
+    Poisson ``active_rate_hz`` Гц на активных входах + ``inactive_rate_hz``
+    Гц на неактивных (noise floor) + ``silence_ms`` мс полного молчания
+    (0 Гц на ВСЕХ входах) между предъявлениями. Imprint — средняя firing
+    rate exc-нейронов в окне ``imprint_window_ms`` от начала ПОСЛЕДНЕГО
+    предъявления.
 
     Recall: STDP заморожен (``learning_enabled=False``, трассы продолжают
     обновляться), γ остаётся = 0 для чистоты теста STDP-сходимости.
-    Pattern K без шума, ``recall_ms`` мс. Firing rate в окне
-    ``recall_window_ms``; коррелируется с imprint.
+    Pattern K без salt-and-pepper, ``recall_ms`` мс с теми же активным
+    + noise floor rates. Firing rate в окне ``recall_window_ms``;
+    коррелируется с imprint.
+
+    Параметры (active 80 / inactive 10 / silence 0 Hz) — методологическая
+    ревизия §B.1 от 13.05.2026 (см. A2_methodology_revision).
 
     γ восстанавливается до 2.0 в конце (на случай повторного использования
     объекта net).
@@ -327,7 +518,9 @@ def run_a2(
         bin_i = bin_e = bin_h = 0
         bin_count = 0
         for s in range(presentation_steps):
-            spikes_in = _poisson_step(input_vec, poisson_rate_hz, dt, input_rng)
+            spikes_in = _poisson_step_dual(
+                input_vec, active_rate_hz, inactive_rate_hz, dt, input_rng
+            )
             result = net.step(spikes_in, learn=True)
             if is_last and imprint_start <= s < imprint_end:
                 imprint_spikes_accum += result["exc_spikes"]
@@ -390,7 +583,9 @@ def run_a2(
     bin_i = bin_e = bin_h = 0
     bin_count = 0
     for s in range(recall_steps):
-        spikes_in = _poisson_step(input_vec, poisson_rate_hz, dt, recall_rng)
+        spikes_in = _poisson_step_dual(
+            input_vec, active_rate_hz, inactive_rate_hz, dt, recall_rng
+        )
         result = net.step(spikes_in, learn=True)  # learn=True OK: dw=0 через флаг
         recall_spikes_history.append(result["exc_spikes"].detach().clone())
         if recall_start <= s < recall_end:
@@ -434,10 +629,13 @@ def run_a2(
     summary = {
         "pattern": pattern_name,
         "seed": seed,
+        "version": "v2_revised_rates_2026_05_13",
         "n_repetitions": n_repetitions,
         "presentation_ms": presentation_ms,
         "silence_ms": silence_ms,
-        "poisson_rate_hz": poisson_rate_hz,
+        "active_rate_hz": active_rate_hz,
+        "inactive_rate_hz": inactive_rate_hz,
+        "silence_rate_hz": 0.0,
         "imprint_window_ms": list(imprint_window_ms),
         "recall_window_ms": list(recall_window_ms),
         "gamma_pretrain": 0.0,
@@ -621,7 +819,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--subexp",
-        choices=["A1", "A2", "A3", "A4", "A5", "all"],
+        choices=["A1", "A2_sanity", "A2", "A3", "A4", "A5", "all"],
         default="A1",
         help="Какой суб-эксперимент запустить.",
     )
@@ -630,11 +828,13 @@ def main(argv: list[str] | None = None) -> int:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     results = _load_results()
     results.setdefault("_meta", {"sub_experiments_done": []})
+    # Зафиксируем методологическую ревизию (Q2 студента, 13.05.2026).
+    results["A2_methodology_revision"] = A2_METHODOLOGY_REVISION
 
     done = set(results["_meta"]["sub_experiments_done"])
 
     targets = (
-        ["A1", "A2", "A3", "A4", "A5"] if args.subexp == "all"
+        ["A1", "A2_sanity", "A2", "A3", "A4", "A5"] if args.subexp == "all"
         else [args.subexp]
     )
     for tag in targets:
@@ -649,8 +849,21 @@ def main(argv: list[str] | None = None) -> int:
                 f"all_pass={summary['all_pass']}",
                 file=sys.stderr,
             )
+        elif tag == "A2_sanity":
+            print("[A2_sanity] running 500ms drive sanity-check...",
+                  file=sys.stderr)
+            summary = run_a2_sanity()
+            results["A2_sanity"] = summary
+            done.add("A2_sanity")
+            print(
+                f"[A2_sanity] mean_exc={summary['mean_exc_firing_rate_hz']:.2f} Гц, "
+                f"mean_inh={summary['mean_inh_firing_rate_hz']:.2f} Гц, "
+                f"verdict={summary['verdict']}, "
+                f"recommendation={summary['recommendation']}",
+                file=sys.stderr,
+            )
         elif tag == "A2":
-            print("[A2] running single-pattern STDP convergence...",
+            print("[A2] running single-pattern STDP convergence (v2)...",
                   file=sys.stderr)
             summary = run_a2()
             results["A2_single_pattern"] = summary
