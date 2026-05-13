@@ -551,5 +551,50 @@
         "p3_replication_tol": 0.01
       }
     }
+  },
+  "A27_diagnostic": {
+    "regime_80_10": {
+      "active_rate_hz": 80.0,
+      "inactive_rate_hz": 10.0,
+      "stationary_window_ms": [
+        3000.0,
+        5000.0
+      ],
+      "mean_exc_rate_hz": 14.0625,
+      "mean_inh_rate_hz": 17.375,
+      "ca_mean_stationary": 0.2115,
+      "ca_max_stationary": 0.2256,
+      "fraction_astro_above_threshold": 0.0,
+      "a_astro_mean_stationary": 0.0,
+      "a_astro_max_stationary": 0.0,
+      "w_eff_mean_stationary": 0.5001,
+      "astrocytes_active": false
+    },
+    "regime_95_10": {
+      "active_rate_hz": 95.0,
+      "inactive_rate_hz": 10.0,
+      "stationary_window_ms": [
+        3000.0,
+        5000.0
+      ],
+      "mean_exc_rate_hz": 17.0625,
+      "mean_inh_rate_hz": 23.7109,
+      "ca_mean_stationary": 0.2476,
+      "ca_max_stationary": 0.2678,
+      "fraction_astro_above_threshold": 0.0,
+      "a_astro_mean_stationary": 0.0,
+      "a_astro_max_stationary": 0.0,
+      "w_eff_mean_stationary": 0.5001,
+      "astrocytes_active": false
+    },
+    "verdict": {
+      "regime_80_10_works": false,
+      "regime_95_10_works": false,
+      "recommendation": "both_fail",
+      "criteria": {
+        "a_astro_mean_min": 0.01,
+        "fraction_astro_above_threshold_min": 0.5
+      }
+    }
   }
 }
