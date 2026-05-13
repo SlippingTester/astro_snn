@@ -596,5 +596,42 @@
         "fraction_astro_above_threshold_min": 0.5
       }
     }
+  },
+  "A27_phase2": {
+    "pretrain": {
+      "regime": "95_10",
+      "active_rate_hz": 95.0,
+      "inactive_rate_hz": 10.0,
+      "n_reps_per_pattern": 150,
+      "patterns": [
+        "K",
+        "A"
+      ],
+      "pretrain_summary": {
+        "n_presentations": 300,
+        "pretrain_steps_total": 750000,
+        "pretrain_duration_ms": 75000.0,
+        "pretrain_duration_s": 75.0,
+        "total_input_spikes": 132664,
+        "total_exc_spikes": 305621,
+        "total_inh_spikes": 128182,
+        "mean_exc_rate_during_pretrain_hz": 15.917760416666667,
+        "mean_inh_rate_during_pretrain_hz": 26.704583333333332,
+        "wall_time_sec": 2404.09
+      },
+      "w_base_before": {
+        "mean": 0.499786,
+        "std": 0.100672
+      },
+      "w_base_after": {
+        "mean": 0.500562,
+        "std": 0.102163,
+        "min": 0.112518,
+        "max": 0.922379
+      },
+      "delta_w_mean": 0.00077595,
+      "delta_w_std": 0.01684221,
+      "saved_path": "results\\etap_8_recon\\A27_w_base_after_S2_256_95_10.pt"
+    }
   }
 }
