@@ -1,0 +1,192 @@
+{
+  "_meta": {
+    "sub_experiments_done": [
+      "A1",
+      "A2",
+      "A25_Q1",
+      "A2_sanity",
+      "A2_zero"
+    ]
+  },
+  "A1_patterns": {
+    "density": {
+      "K": 0.2344,
+      "X": 0.25,
+      "U": 0.2812,
+      "E": 0.3281,
+      "A": 0.3438,
+      "0": 0.5,
+      "1": 0.3438,
+      "2": 0.3438,
+      "4": 0.2812,
+      "7": 0.2344
+    },
+    "max_pairwise_overlap": 0.4286,
+    "max_overlap_pair": [
+      "K",
+      "7"
+    ],
+    "min_hamming_distance": 12,
+    "min_hamming_pair": [
+      "K",
+      "7"
+    ],
+    "worst_pair": [
+      "K",
+      "7"
+    ],
+    "mean_pairwise_overlap": 0.2079,
+    "mean_hamming_distance": 26.8222,
+    "all_pass": true,
+    "overlap_threshold": 0.5,
+    "min_hamming_threshold": 12
+  },
+  "A2_single_pattern": {
+    "pattern": "K",
+    "seed": 42,
+    "version": "v2_revised_rates_2026_05_13",
+    "n_repetitions": 10,
+    "presentation_ms": 200.0,
+    "silence_ms": 50.0,
+    "active_rate_hz": 80.0,
+    "inactive_rate_hz": 10.0,
+    "silence_rate_hz": 0.0,
+    "imprint_window_ms": [
+      50.0,
+      200.0
+    ],
+    "recall_window_ms": [
+      100.0,
+      500.0
+    ],
+    "gamma_pretrain": 0.0,
+    "gamma_recall": 0.0,
+    "n_active_synapses": 13133,
+    "pretrain_w_base_mean_before": 0.499786,
+    "pretrain_w_base_mean_after": 0.499815,
+    "pretrain_w_base_std_before": 0.100672,
+    "pretrain_w_base_std_after": 0.10068,
+    "pretrain_w_base_min_after": 0.116228,
+    "pretrain_w_base_max_after": 0.961297,
+    "pretrain_w_base_fraction_low": 0.0469,
+    "pretrain_w_base_fraction_mid": 0.9024,
+    "pretrain_w_base_fraction_high": 0.0507,
+    "pretrain_w_base_bimodality": 0.0976,
+    "pretrain_w_base_histogram_class": "unimodal_near_initial",
+    "imprint_mean_hz": 15.026,
+    "imprint_std_hz": 5.7013,
+    "imprint_min_hz": 0.0,
+    "imprint_max_hz": 20.0,
+    "imprint_sparsity_above_1hz": 0.9609,
+    "recall_corr_no_noise": 0.7792,
+    "recall_firing_rate_mean_hz": 13.4766,
+    "recall_firing_rate_max_hz": 22.5,
+    "pass_threshold": 0.5,
+    "all_pass": true,
+    "diagnostic": {
+      "pretrain_total_input_spikes": 3364,
+      "pretrain_total_exc_spikes": 7063,
+      "pretrain_total_inh_spikes": 2129,
+      "recall_total_input_spikes": 836,
+      "recall_total_exc_spikes": 1764,
+      "recall_total_inh_spikes": 488
+    }
+  },
+  "A2_methodology_revision": {
+    "date": "2026-05-13",
+    "trigger": "A2 v1 failed: 0 exc / 0 inh spikes за 30 000 шагов",
+    "failed_commit": "4646824",
+    "old_spec_section": "TASK_etap_8_recon.md §B.1 (active=50 Гц, inactive=0 Гц)",
+    "new_spec": {
+      "active_pixel_rate_hz": 80.0,
+      "inactive_pixel_rate_hz": 10.0,
+      "inter_presentation_silence_rate_hz": 0.0
+    },
+    "reason": "Чистая §B.1 (active=50 Hz, inactive=0 Hz) даёт total input rate ≈ 750 Гц для pattern K (density 23%) — недостаточно, чтобы преодолеть feed-forward inhibition (input→inh w=2.0, inh→exc w=2.5). Сеть остаётся под порогом ∀t. Ревизия поднимает active до 80 Hz и добавляет noise floor 10 Hz на неактивные входы — аналогично canonical baseline (experiments/acm_vs_snn.py:generate_switching_input). Silence (между предъявлениями) остаётся 0 Hz на всех входах — сохраняет смысл 'silence' для затухания трасс STDP.",
+    "noise_floor_vs_salt_and_pepper": "noise floor 10 Hz — фоновый драйв на пикселях, которые в битмапе = 0. Salt-and-pepper noise (для testing) — битовая порча самой битмапы (флип пикселей 0↔1) ДО конвертации в Poisson rates. Это разные механизмы и применяются вместе: сначала s&p флипает биты, затем active=80 / inactive=10 Hz конвертирует получившуюся (зашумлённую) битмапу в Poisson.",
+    "sanity_check_required": "Перед полным A2 — sanity check (run_a2_sanity): 500 мс γ=0, STDP off, замер mean exc firing rate. Pass: 5–25 Гц. Out-of-range → стоп для калибровки."
+  },
+  "A2_sanity": {
+    "pattern": "K",
+    "seed": 42,
+    "duration_ms": 500.0,
+    "active_rate_hz": 80.0,
+    "inactive_rate_hz": 10.0,
+    "gamma": 0.0,
+    "stdp_enabled": false,
+    "n_input_spikes_total": 827,
+    "n_exc_spikes_total": 1731,
+    "n_inh_spikes_total": 526,
+    "mean_input_firing_rate_hz": 25.8438,
+    "mean_exc_firing_rate_hz": 13.5234,
+    "mean_inh_firing_rate_hz": 16.4375,
+    "pass_range_hz": [
+      5.0,
+      25.0
+    ],
+    "in_range": true,
+    "verdict": "in_range",
+    "recommendation": "proceed to full A2"
+  },
+  "A2_zero_control": {
+    "pattern": "K",
+    "seed": 42,
+    "presentation_ms": 200.0,
+    "pause_ms": 1000.0,
+    "window_ms": [
+      50.0,
+      200.0
+    ],
+    "active_rate_hz": 80.0,
+    "inactive_rate_hz": 10.0,
+    "gamma": 0.0,
+    "stdp_enabled": false,
+    "n_pretrain_repetitions": 0,
+    "corr_naive_KK": 0.6485,
+    "a2_v2_recall_corr_for_reference": 0.7792,
+    "imprint_naive_mean_hz": 9.5312,
+    "imprint_naive_std_hz": 4.9877,
+    "imprint_naive_max_hz": 20.0,
+    "imprint_naive_sparsity_above_1Hz": 0.8672,
+    "recall_naive_mean_hz": 10.2604,
+    "recall_naive_std_hz": 5.3726,
+    "diagnostic": {
+      "presentation_1_input_spikes": 315,
+      "presentation_1_exc_spikes": 573,
+      "presentation_1_inh_spikes": 169,
+      "presentation_2_input_spikes": 331,
+      "presentation_2_exc_spikes": 580,
+      "presentation_2_inh_spikes": 172
+    },
+    "verdict": "borderline",
+    "interpretation": "Пограничный случай: часть recall_corr в A2 v2 объясняется детерминизмом, часть может зависеть от обучения."
+  },
+  "A25_separability": {
+    "Q1_sanity_576": {
+      "size_n_exc": 576,
+      "size_n_inh": 144,
+      "size_n_astrocytes": 36,
+      "config_path": "configs/snan_recon_576.yaml",
+      "pattern": "K",
+      "seed": 42,
+      "warm_up_ms": 500.0,
+      "warm_up_rate_hz_all": 10.0,
+      "duration_ms": 500.0,
+      "active_rate_hz": 80.0,
+      "inactive_rate_hz": 10.0,
+      "gamma": 0.0,
+      "stdp_enabled": false,
+      "n_input_spikes_total": 859,
+      "n_exc_spikes_total": 2515,
+      "n_inh_spikes_total": 1550,
+      "mean_input_firing_rate_hz": 26.8438,
+      "mean_exc_firing_rate_hz": 8.7326,
+      "mean_inh_firing_rate_hz": 21.5278,
+      "in_range_5_25": true,
+      "verdict": "in_range",
+      "recommendation": "fix active_rate_hz=80 для обоих размеров, идти в S0/S1/S2",
+      "active_rate_used_for_576": 80,
+      "active_rate_used_for_256": 80
+    }
+  }
+}

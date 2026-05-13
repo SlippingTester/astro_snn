@@ -49,10 +49,14 @@ results/etap_5_a_test/*.h5
 !results/etap_6_dyn_gap/*.json
 results/etap_6_dyn_gap/*.h5
 
-# Этап 8 SNAN-разведка — markdown-отчёты в git (PNG/JSON остаются local).
-# Соответствует §P.2 PATCH к TASK_etap_8_recon.md.
+# Этап 8 SNAN-разведка — markdown-отчёты, JSON и PNG в git
+# (.pt/.h5 остаются local). Соответствует §P.2 PATCH к TASK_etap_8_recon.md
+# и §R.6 PATCH_P3_final.md (6 коммитов с трассировкой через JSON+PNG).
 !results/etap_8_recon/
 !results/etap_8_recon/*.md
+!results/etap_8_recon/*.json
+!results/etap_8_recon/*.png
+!results/etap_8_recon.json
 
 # pytest
 .pytest_cache/

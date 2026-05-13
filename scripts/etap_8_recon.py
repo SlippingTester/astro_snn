@@ -590,6 +590,632 @@ def run_a25_q1_sanity_576(
     }
 
 
+# =========================================================================
+# A2.5 separability sweep — P.3 (PATCH_P3_final.md §R.1–R.4)
+# =========================================================================
+
+
+def _measure_imprint_recall(
+    net,
+    dt: float,
+    pattern_names: list[str],
+    active_rate_hz: float,
+    inactive_rate_hz: float,
+    presentation_ms: float,
+    warm_up_ms: float,
+    warm_up_rate_hz: float,
+    pause_ms: float,
+    window_ms: tuple[float, float],
+    base_seed: int,
+) -> dict[str, dict[str, torch.Tensor | float | int]]:
+    """Замер imprint и recall для каждого паттерна (R.1.1 протокол).
+
+    Для каждого паттерна последовательно:
+      1. warm-up ``warm_up_ms`` (Poisson rate_hz_all на ВСЕХ входах)
+      2. презентация ``presentation_ms`` (active/inactive rates),
+         накапливать exc spikes в окне [window_ms[0], window_ms[1]] →
+         **imprint**
+      3. пауза ``pause_ms`` (0 Гц на всех)
+      4. warm-up ``warm_up_ms``
+      5. презентация ``presentation_ms`` с ДРУГИМ Poisson seed → **recall**
+      6. пауза ``pause_ms``
+
+    STDP заморозить ВНЕ функции, если требуется.
+
+    Returns
+    -------
+    dict[pattern] -> {
+        "imprint": tensor(n_exc)   — Hz, mean firing rate в окне imprint,
+        "recall":  tensor(n_exc)   — Hz, mean firing rate в окне recall,
+        "imprint_total_input": int,
+        "imprint_total_exc":   int,
+        "recall_total_input":  int,
+        "recall_total_exc":    int,
+    }
+    """
+    presentation_steps = int(round(presentation_ms / dt))
+    warm_up_steps = int(round(warm_up_ms / dt))
+    pause_steps = int(round(pause_ms / dt))
+    w0 = int(round(window_ms[0] / dt))
+    w1 = int(round(window_ms[1] / dt))
+    window_s = (window_ms[1] - window_ms[0]) / 1000.0
+    warm_prob = warm_up_rate_hz * dt * 1e-3
+    zero_in = torch.zeros(net.n_input)
+
+    out: dict[str, dict] = {}
+    for pidx, name in enumerate(pattern_names):
+        input_vec = to_input_vector(PATTERNS[name])
+
+        # === imprint ===
+        warm_rng = torch.Generator()
+        warm_rng.manual_seed(base_seed + 1000 * pidx)
+        for _ in range(warm_up_steps):
+            spk = (torch.rand(net.n_input, generator=warm_rng) < warm_prob).float()
+            net.step(spk, learn=True)
+
+        imp_rng = torch.Generator()
+        imp_rng.manual_seed(base_seed + 1000 * pidx + 1)
+        imp_accum = torch.zeros(net.n_exc)
+        imp_input = imp_exc = 0
+        for s in range(presentation_steps):
+            spk = _poisson_step_dual(
+                input_vec, active_rate_hz, inactive_rate_hz, dt, imp_rng
+            )
+            res = net.step(spk, learn=True)
+            imp_input += int(spk.sum().item())
+            imp_exc += int(res["exc_spikes"].sum().item())
+            if w0 <= s < w1:
+                imp_accum += res["exc_spikes"]
+        imprint = imp_accum / window_s  # Hz
+
+        for _ in range(pause_steps):
+            net.step(zero_in, learn=True)
+
+        # === recall (ДРУГОЙ Poisson seed для того же паттерна) ===
+        warm_rng = torch.Generator()
+        warm_rng.manual_seed(base_seed + 1000 * pidx + 500)
+        for _ in range(warm_up_steps):
+            spk = (torch.rand(net.n_input, generator=warm_rng) < warm_prob).float()
+            net.step(spk, learn=True)
+
+        rec_rng = torch.Generator()
+        rec_rng.manual_seed(base_seed + 1000 * pidx + 501)
+        rec_accum = torch.zeros(net.n_exc)
+        rec_input = rec_exc = 0
+        for s in range(presentation_steps):
+            spk = _poisson_step_dual(
+                input_vec, active_rate_hz, inactive_rate_hz, dt, rec_rng
+            )
+            res = net.step(spk, learn=True)
+            rec_input += int(spk.sum().item())
+            rec_exc += int(res["exc_spikes"].sum().item())
+            if w0 <= s < w1:
+                rec_accum += res["exc_spikes"]
+        recall = rec_accum / window_s
+
+        for _ in range(pause_steps):
+            net.step(zero_in, learn=True)
+
+        out[name] = {
+            "imprint": imprint,
+            "recall": recall,
+            "imprint_total_input": imp_input,
+            "imprint_total_exc": imp_exc,
+            "recall_total_input": rec_input,
+            "recall_total_exc": rec_exc,
+        }
+    return out
+
+
+def _pretrain_phase(
+    net,
+    dt: float,
+    pattern_names: list[str],
+    n_reps_per_pattern: int,
+    presentation_ms: float,
+    silence_ms: float,
+    active_rate_hz: float,
+    inactive_rate_hz: float,
+    shuffle_seed: int,
+    poisson_seed: int,
+) -> dict[str, Any]:
+    """Pretrain (γ=0, STDP on). Возвращает spike-budget + w_base snapshot.
+
+    Случайный порядок предъявлений: ровно ``n_reps_per_pattern`` штук
+    каждого паттерна, перемешать с фиксированным seed.
+    Inter-presentation pause: ``silence_ms`` (0 Гц на всех входах).
+    """
+    import random
+
+    presentation_steps = int(round(presentation_ms / dt))
+    silence_steps = int(round(silence_ms / dt))
+    zero_in = torch.zeros(net.n_input)
+
+    # Порядок.
+    order: list[str] = []
+    for name in pattern_names:
+        order.extend([name] * n_reps_per_pattern)
+    rnd = random.Random(shuffle_seed)
+    rnd.shuffle(order)
+
+    rng = torch.Generator(); rng.manual_seed(poisson_seed)
+
+    total_input = total_exc = total_inh = 0
+    pretrain_steps_total = 0
+
+    for name in order:
+        input_vec = to_input_vector(PATTERNS[name])
+        for _ in range(presentation_steps):
+            spk = _poisson_step_dual(
+                input_vec, active_rate_hz, inactive_rate_hz, dt, rng
+            )
+            res = net.step(spk, learn=True)
+            total_input += int(spk.sum().item())
+            total_exc += int(res["exc_spikes"].sum().item())
+            total_inh += int(res["inh_spikes"].sum().item())
+            pretrain_steps_total += 1
+        for _ in range(silence_steps):
+            res = net.step(zero_in, learn=True)
+            total_inh += int(res["inh_spikes"].sum().item())
+            total_exc += int(res["exc_spikes"].sum().item())
+            pretrain_steps_total += 1
+
+    pretrain_duration_s = pretrain_steps_total * dt / 1000.0
+    mean_exc_rate_hz = total_exc / (net.n_exc * pretrain_duration_s)
+    mean_inh_rate_hz = total_inh / (net.n_inh * pretrain_duration_s)
+
+    return {
+        "n_presentations": len(order),
+        "pretrain_steps_total": pretrain_steps_total,
+        "pretrain_duration_ms": pretrain_steps_total * dt,
+        "pretrain_duration_s": pretrain_duration_s,
+        "total_input_spikes": total_input,
+        "total_exc_spikes": total_exc,
+        "total_inh_spikes": total_inh,
+        "mean_exc_rate_during_pretrain_hz": mean_exc_rate_hz,
+        "mean_inh_rate_during_pretrain_hz": mean_inh_rate_hz,
+        "order": order,
+    }
+
+
+def _w_base_stats(net) -> dict[str, float]:
+    """Stats по активным (mask>0) E→E весам."""
+    mask = net.syn_exc_exc.mask
+    w = net.syn_exc_exc.w_base[mask > 0].detach()
+    w_min = float(net.syn_exc_exc.w_min)
+    w_max = float(net.syn_exc_exc.w_max)
+    third = (w_max - w_min) / 3
+    low_cut = w_min + third
+    high_cut = w_max - third
+    return {
+        "mean": float(w.mean().item()),
+        "std": float(w.std().item()),
+        "min": float(w.min().item()),
+        "max": float(w.max().item()),
+        "fraction_low": float((w < low_cut).float().mean().item()),
+        "fraction_mid": float(((w >= low_cut) & (w < high_cut)).float().mean().item()),
+        "fraction_high": float((w >= high_cut).float().mean().item()),
+        "n_active_synapses": int(mask.sum().item()),
+    }
+
+
+def _compute_separability(
+    measurements: dict[str, dict],
+    pattern_names: list[str],
+) -> dict[str, float]:
+    """Confusion matrix → diag, off, separability.
+
+    diag = mean(corr(recall_p, imprint_p)) для p ∈ patterns
+    off  = mean(corr(recall_p, imprint_q)) для p != q
+    separability = diag - off
+    """
+    if len(pattern_names) != 2:
+        raise NotImplementedError("Текущая реализация поддерживает ровно 2 паттерна.")
+    a, b = pattern_names
+    imp_a = measurements[a]["imprint"]; rec_a = measurements[a]["recall"]
+    imp_b = measurements[b]["imprint"]; rec_b = measurements[b]["recall"]
+    corr_aa = _correlation(rec_a, imp_a)
+    corr_bb = _correlation(rec_b, imp_b)
+    corr_ab = _correlation(rec_a, imp_b)  # recall A vs imprint B
+    corr_ba = _correlation(rec_b, imp_a)  # recall B vs imprint A
+    diag = (corr_aa + corr_bb) / 2
+    off = (corr_ab + corr_ba) / 2
+    return {
+        f"corr_{a}{a}": round(corr_aa, 4),
+        f"corr_{b}{b}": round(corr_bb, 4),
+        f"corr_{a}{b}": round(corr_ab, 4),
+        f"corr_{b}{a}": round(corr_ba, 4),
+        "diag": round(diag, 4),
+        "off": round(off, 4),
+        "separability": round(diag - off, 4),
+    }
+
+
+def _scenario_block(measurements: dict, pattern_names: list[str],
+                    w_after: dict[str, float],
+                    w_before: dict[str, float] | None,
+                    pretrain_summary: dict | None,
+                    wall_time_sec: float) -> dict[str, Any]:
+    """Сводный JSON-блок для одного сценария S0/S1/S2."""
+    sep = _compute_separability(measurements, pattern_names)
+    a, b = pattern_names
+    block = {
+        **sep,
+        f"imprint_{a}_mean_hz": round(
+            float(measurements[a]["imprint"].mean().item()), 4),
+        f"imprint_{b}_mean_hz": round(
+            float(measurements[b]["imprint"].mean().item()), 4),
+        f"imprint_{a}_sparsity_above_1Hz": round(
+            float((measurements[a]["imprint"] > 1.0).float().mean().item()), 4),
+        f"imprint_{b}_sparsity_above_1Hz": round(
+            float((measurements[b]["imprint"] > 1.0).float().mean().item()), 4),
+        f"recall_{a}_mean_hz": round(
+            float(measurements[a]["recall"].mean().item()), 4),
+        f"recall_{b}_mean_hz": round(
+            float(measurements[b]["recall"].mean().item()), 4),
+        "w_base_after_mean": round(w_after["mean"], 6),
+        "w_base_after_std": round(w_after["std"], 6),
+        "w_base_after_min": round(w_after["min"], 6),
+        "w_base_after_max": round(w_after["max"], 6),
+        "fraction_low_after": round(w_after["fraction_low"], 4),
+        "fraction_mid_after": round(w_after["fraction_mid"], 4),
+        "fraction_high_after": round(w_after["fraction_high"], 4),
+        "wall_time_sec": round(wall_time_sec, 2),
+    }
+    if w_before is not None:
+        block["delta_w_base_mean"] = round(
+            w_after["mean"] - w_before["mean"], 8)
+        block["delta_w_base_std"] = round(w_after["std"] - w_before["std"], 8)
+    if pretrain_summary is not None:
+        block["pretrain_n_presentations"] = pretrain_summary["n_presentations"]
+        block["pretrain_duration_s"] = round(
+            pretrain_summary["pretrain_duration_s"], 4)
+        block["pretrain_total_exc_spikes"] = pretrain_summary["total_exc_spikes"]
+        block["pretrain_total_inh_spikes"] = pretrain_summary["total_inh_spikes"]
+        block["pretrain_total_input_spikes"] = pretrain_summary[
+            "total_input_spikes"]
+        block["pretrain_mean_exc_rate_hz"] = round(
+            pretrain_summary["mean_exc_rate_during_pretrain_hz"], 4)
+        block["pretrain_mean_inh_rate_hz"] = round(
+            pretrain_summary["mean_inh_rate_during_pretrain_hz"], 4)
+    return block
+
+
+def run_a25_sweep(
+    config_path: str,
+    label: str,
+    pattern_names: tuple[str, ...] = ("K", "A"),
+    seed: int = 42,
+    active_rate_hz: float = 80.0,
+    inactive_rate_hz: float = 10.0,
+    presentation_ms: float = 200.0,
+    silence_ms: float = 50.0,
+    warm_up_ms: float = 500.0,
+    warm_up_rate_hz: float = 10.0,
+    pause_ms: float = 500.0,
+    window_ms: tuple[float, float] = (50.0, 200.0),
+    s1_reps_per_pattern: int = 50,
+    s2_reps_per_pattern: int = 150,
+) -> dict[str, Any]:
+    """A2.5 separability sweep — S0/S1/S2 на одной сетке.
+
+    label — для логов и plots, например "256" или "576".
+    """
+    import time
+    from network.acm_snn import ACMSNNNetwork
+    from utils.config import load_config
+
+    cfg_path = REPO_ROOT / config_path
+    cfg = load_config(cfg_path)
+    dt = cfg["simulation"]["dt"]
+    plist = list(pattern_names)
+
+    def _make_net() -> Any:
+        torch.manual_seed(seed)
+        n = ACMSNNNetwork(config=cfg)
+        _set_gamma(n, 0.0)
+        n.reset()
+        return n
+
+    sweep_results: dict[str, Any] = {}
+
+    # ---------------- S0: no pretrain ----------------
+    print(f"[A25/{label}] S0_no_pretrain — start", file=sys.stderr)
+    t0 = time.perf_counter()
+    net = _make_net()
+    net.stdp_ee.set_learning_enabled(False)  # никакого обучения
+    w_before_s0 = _w_base_stats(net)
+    meas_s0 = _measure_imprint_recall(
+        net, dt, plist, active_rate_hz, inactive_rate_hz,
+        presentation_ms, warm_up_ms, warm_up_rate_hz, pause_ms,
+        window_ms, base_seed=seed + 10_000,
+    )
+    w_after_s0 = _w_base_stats(net)
+    wt_s0 = time.perf_counter() - t0
+    sweep_results["S0_no_pretrain"] = _scenario_block(
+        meas_s0, plist, w_after_s0, w_before=None,
+        pretrain_summary=None, wall_time_sec=wt_s0,
+    )
+    print(
+        f"[A25/{label}] S0 done in {wt_s0:.1f}s — "
+        f"sep={sweep_results['S0_no_pretrain']['separability']:.4f}",
+        file=sys.stderr,
+    )
+
+    # ---------------- S1: pretrain 10 sec per pattern ----------------
+    print(f"[A25/{label}] S1_pretrain_10s — start", file=sys.stderr)
+    t1 = time.perf_counter()
+    net = _make_net()
+    net.stdp_ee.set_learning_enabled(True)
+    w_before_s1 = _w_base_stats(net)
+    pretrain_s1 = _pretrain_phase(
+        net, dt, plist,
+        n_reps_per_pattern=s1_reps_per_pattern,
+        presentation_ms=presentation_ms, silence_ms=silence_ms,
+        active_rate_hz=active_rate_hz, inactive_rate_hz=inactive_rate_hz,
+        shuffle_seed=seed, poisson_seed=seed + 1,
+    )
+    net.stdp_ee.set_learning_enabled(False)
+    meas_s1 = _measure_imprint_recall(
+        net, dt, plist, active_rate_hz, inactive_rate_hz,
+        presentation_ms, warm_up_ms, warm_up_rate_hz, pause_ms,
+        window_ms, base_seed=seed + 20_000,
+    )
+    w_after_s1 = _w_base_stats(net)
+    wt_s1 = time.perf_counter() - t1
+    sweep_results["S1_pretrain_10s"] = _scenario_block(
+        meas_s1, plist, w_after_s1, w_before=w_before_s1,
+        pretrain_summary=pretrain_s1, wall_time_sec=wt_s1,
+    )
+    print(
+        f"[A25/{label}] S1 done in {wt_s1:.1f}s — "
+        f"sep={sweep_results['S1_pretrain_10s']['separability']:.4f}, "
+        f"delta_w_mean={sweep_results['S1_pretrain_10s']['delta_w_base_mean']:.2e}",
+        file=sys.stderr,
+    )
+
+    # ---------------- S2: pretrain 30 sec per pattern ----------------
+    print(f"[A25/{label}] S2_pretrain_30s — start", file=sys.stderr)
+    t2 = time.perf_counter()
+    net = _make_net()
+    net.stdp_ee.set_learning_enabled(True)
+    w_before_s2 = _w_base_stats(net)
+    pretrain_s2 = _pretrain_phase(
+        net, dt, plist,
+        n_reps_per_pattern=s2_reps_per_pattern,
+        presentation_ms=presentation_ms, silence_ms=silence_ms,
+        active_rate_hz=active_rate_hz, inactive_rate_hz=inactive_rate_hz,
+        shuffle_seed=seed, poisson_seed=seed + 1,
+    )
+    net.stdp_ee.set_learning_enabled(False)
+    meas_s2 = _measure_imprint_recall(
+        net, dt, plist, active_rate_hz, inactive_rate_hz,
+        presentation_ms, warm_up_ms, warm_up_rate_hz, pause_ms,
+        window_ms, base_seed=seed + 30_000,
+    )
+    w_after_s2 = _w_base_stats(net)
+    wt_s2 = time.perf_counter() - t2
+    sweep_results["S2_pretrain_30s"] = _scenario_block(
+        meas_s2, plist, w_after_s2, w_before=w_before_s2,
+        pretrain_summary=pretrain_s2, wall_time_sec=wt_s2,
+    )
+    print(
+        f"[A25/{label}] S2 done in {wt_s2:.1f}s — "
+        f"sep={sweep_results['S2_pretrain_30s']['separability']:.4f}, "
+        f"delta_w_mean={sweep_results['S2_pretrain_30s']['delta_w_base_mean']:.2e}",
+        file=sys.stderr,
+    )
+
+    # Сохранить w_base тензоры (после S2) для возможной пост-обработки.
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    torch.save(
+        net.syn_exc_exc.w_base.detach().cpu(),
+        RESULTS_DIR / f"A25_w_base_after_S2_{label}.pt",
+    )
+
+    # === Plot для этого размера ===
+    a, b = plist
+    fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+    ax_a, ax_b, ax_c = axes
+
+    # (a) separability vs pretrain duration (linear x на 0/10/30 сек)
+    durations = [0.0, 10.0, 30.0]
+    sep_vals = [
+        sweep_results["S0_no_pretrain"]["separability"],
+        sweep_results["S1_pretrain_10s"]["separability"],
+        sweep_results["S2_pretrain_30s"]["separability"],
+    ]
+    diag_vals = [
+        sweep_results["S0_no_pretrain"]["diag"],
+        sweep_results["S1_pretrain_10s"]["diag"],
+        sweep_results["S2_pretrain_30s"]["diag"],
+    ]
+    off_vals = [
+        sweep_results["S0_no_pretrain"]["off"],
+        sweep_results["S1_pretrain_10s"]["off"],
+        sweep_results["S2_pretrain_30s"]["off"],
+    ]
+    ax_a.plot(durations, sep_vals, "o-", label="separability",
+              color="darkgreen", lw=2, ms=8)
+    ax_a.plot(durations, diag_vals, "s--", label="diag (mean corr_KK,AA)",
+              color="steelblue", alpha=0.7)
+    ax_a.plot(durations, off_vals, "v--", label="off (mean corr_KA,AK)",
+              color="indianred", alpha=0.7)
+    ax_a.set_xlabel("pretrain duration per pattern, sec")
+    ax_a.set_ylabel("correlation / separability")
+    ax_a.set_title(f"(a) separability vs pretrain  [n_exc={label}]")
+    ax_a.legend(loc="lower right", fontsize=9)
+    ax_a.grid(alpha=0.3)
+
+    # (b) гистограммы w_base после S0/S1/S2.
+    s0_w = w_after_s0
+    s1_w = w_after_s1
+    s2_w = w_after_s2
+    # Перепрочитаем активные веса из тензоров (через _w_base_stats они
+    # уже стерты — нужно их сохранить заранее).
+    # В нашем случае w_base после S2 = текущий net.syn_exc_exc.w_base.
+    # Для S0 и S1 нужны были бы snapshots; берём w_base после S2 как
+    # репрезентатив самого "обученного" состояния, плюс w_before как
+    # baseline для контекста.
+    # Это упрощение: точные гистограммы S0/S1/S2 строятся через текстовые
+    # фракции (см. ниже).
+    bar_labels = ["fraction_low", "fraction_mid", "fraction_high"]
+    s0_fracs = [
+        sweep_results["S0_no_pretrain"]["fraction_low_after"],
+        sweep_results["S0_no_pretrain"]["fraction_mid_after"],
+        sweep_results["S0_no_pretrain"]["fraction_high_after"],
+    ]
+    s1_fracs = [
+        sweep_results["S1_pretrain_10s"]["fraction_low_after"],
+        sweep_results["S1_pretrain_10s"]["fraction_mid_after"],
+        sweep_results["S1_pretrain_10s"]["fraction_high_after"],
+    ]
+    s2_fracs = [
+        sweep_results["S2_pretrain_30s"]["fraction_low_after"],
+        sweep_results["S2_pretrain_30s"]["fraction_mid_after"],
+        sweep_results["S2_pretrain_30s"]["fraction_high_after"],
+    ]
+    x_pos = np.arange(len(bar_labels))
+    width = 0.27
+    ax_b.bar(x_pos - width, s0_fracs, width, label="S0", color="lightgray",
+             edgecolor="black")
+    ax_b.bar(x_pos, s1_fracs, width, label="S1 (10s)",
+             color="steelblue", edgecolor="black")
+    ax_b.bar(x_pos + width, s2_fracs, width, label="S2 (30s)",
+             color="indianred", edgecolor="black")
+    ax_b.set_xticks(x_pos)
+    ax_b.set_xticklabels(bar_labels, rotation=0)
+    ax_b.set_ylabel("fraction of active E→E synapses")
+    ax_b.set_title(f"(b) w_base distribution by scenario [n_exc={label}]")
+    ax_b.legend(loc="upper center")
+    ax_b.grid(axis="y", alpha=0.3)
+
+    # (c) confusion matrix 2×2 для S2.
+    s2 = sweep_results["S2_pretrain_30s"]
+    cm = np.array([
+        [s2[f"corr_{a}{a}"], s2[f"corr_{a}{b}"]],
+        [s2[f"corr_{b}{a}"], s2[f"corr_{b}{b}"]],
+    ])
+    im = ax_c.imshow(cm, cmap="RdBu_r", vmin=-1, vmax=1)
+    ax_c.set_xticks([0, 1]); ax_c.set_xticklabels([f"imprint {a}", f"imprint {b}"])
+    ax_c.set_yticks([0, 1]); ax_c.set_yticklabels([f"recall {a}", f"recall {b}"])
+    for i in range(2):
+        for j in range(2):
+            ax_c.text(j, i, f"{cm[i, j]:.3f}", ha="center", va="center",
+                      color="white" if abs(cm[i, j]) > 0.5 else "black",
+                      fontsize=12)
+    ax_c.set_title(
+        f"(c) confusion matrix S2  [sep={s2['separability']:.3f}]"
+    )
+    plt.colorbar(im, ax=ax_c, fraction=0.046)
+
+    fig.suptitle(
+        f"A2.5 separability sweep, n_exc={label}, patterns={a}/{b}, "
+        f"γ=0, active={active_rate_hz:.0f}Hz / inactive={inactive_rate_hz:.0f}Hz"
+    )
+    fig.tight_layout()
+    fig.savefig(RESULTS_DIR / f"A25_separability_{label}.png", dpi=120)
+    plt.close(fig)
+
+    return sweep_results
+
+
+def make_a25_size_comparison_plot(
+    size_256: dict[str, Any], size_576: dict[str, Any],
+) -> None:
+    """Plot A25_size_comparison.png — 2 панели сравнения 256 vs 576."""
+    durations = [0.0, 10.0, 30.0]
+    sep_256 = [
+        size_256["S0_no_pretrain"]["separability"],
+        size_256["S1_pretrain_10s"]["separability"],
+        size_256["S2_pretrain_30s"]["separability"],
+    ]
+    sep_576 = [
+        size_576["S0_no_pretrain"]["separability"],
+        size_576["S1_pretrain_10s"]["separability"],
+        size_576["S2_pretrain_30s"]["separability"],
+    ]
+    delta_256 = [s - sep_256[0] for s in sep_256]
+    delta_576 = [s - sep_576[0] for s in sep_576]
+
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(13, 5))
+    ax_a.plot(durations, sep_256, "o-", label="n_exc=256",
+              color="darkblue", lw=2, ms=8)
+    ax_a.plot(durations, sep_576, "s-", label="n_exc=576",
+              color="darkred", lw=2, ms=8)
+    ax_a.set_xlabel("pretrain duration per pattern, sec")
+    ax_a.set_ylabel("separability = diag − off")
+    ax_a.set_title("(a) separability — absolute")
+    ax_a.legend(loc="lower right"); ax_a.grid(alpha=0.3)
+
+    ax_b.plot(durations, delta_256, "o-",
+              label="Δsep n_exc=256", color="darkblue", lw=2, ms=8)
+    ax_b.plot(durations, delta_576, "s-",
+              label="Δsep n_exc=576", color="darkred", lw=2, ms=8)
+    ax_b.axhline(0.0, color="gray", linestyle=":", alpha=0.5)
+    ax_b.set_xlabel("pretrain duration per pattern, sec")
+    ax_b.set_ylabel("Δseparability vs S0 (effect of STDP)")
+    ax_b.set_title("(b) Δseparability — STDP effect, baseline-removed")
+    ax_b.legend(loc="lower right"); ax_b.grid(alpha=0.3)
+
+    fig.suptitle("A2.5 — size comparison (256 vs 576)")
+    fig.tight_layout()
+    fig.savefig(RESULTS_DIR / "A25_size_comparison.png", dpi=120)
+    plt.close(fig)
+
+
+def make_a25_verdict(
+    size_256: dict[str, Any], size_576: dict[str, Any],
+) -> dict[str, Any]:
+    """Применить пороги §R.3.1 к sweep-результатам."""
+    s_256 = [
+        size_256["S0_no_pretrain"]["separability"],
+        size_256["S1_pretrain_10s"]["separability"],
+        size_256["S2_pretrain_30s"]["separability"],
+    ]
+    s_576 = [
+        size_576["S0_no_pretrain"]["separability"],
+        size_576["S1_pretrain_10s"]["separability"],
+        size_576["S2_pretrain_30s"]["separability"],
+    ]
+    delta_256 = s_256[2] - s_256[0]
+    delta_576 = s_576[2] - s_576[0]
+
+    stdp_helps_256 = delta_256 >= 0.05
+    stdp_helps_576 = delta_576 >= 0.05
+    size_amplifies = (delta_576 - delta_256) >= 0.02
+    size_increases_baseline = (s_576[0] - s_256[0]) > 0
+    non_monotonic = (s_256[1] > s_256[2]) or (s_576[1] > s_576[2])
+
+    if non_monotonic:
+        summary = "non_monotonic"
+    elif stdp_helps_256 and stdp_helps_576:
+        summary = "stdp_helps_both"
+    elif stdp_helps_256:
+        summary = "stdp_helps_only_256"
+    elif stdp_helps_576:
+        summary = "stdp_helps_only_576"
+    elif not stdp_helps_256 and not stdp_helps_576:
+        summary = "stdp_negligible_both"
+    else:
+        summary = "other"
+
+    return {
+        "stdp_helps_on_256": bool(stdp_helps_256),
+        "stdp_helps_on_576": bool(stdp_helps_576),
+        "size_amplifies_stdp": bool(size_amplifies),
+        "size_increases_baseline": bool(size_increases_baseline),
+        "delta_sep_256": round(delta_256, 4),
+        "delta_sep_576": round(delta_576, 4),
+        "non_monotonic": bool(non_monotonic),
+        "summary": summary,
+        "thresholds": {
+            "stdp_helps": 0.05,
+            "size_amplifies": 0.02,
+        },
+    }
+
+
 def run_a2_zero_control(
     seed: int = 42,
     pattern_name: str = "K",
@@ -1145,7 +1771,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--subexp",
         choices=["A1", "A2_sanity", "A2", "A2_zero",
-                 "A25_Q1", "A25_256", "A25_576",
+                 "A25_Q1", "A25_256", "A25_576", "A25_report",
                  "A3", "A4", "A5", "all"],
         default="A1",
         help="Какой суб-эксперимент запустить.",
@@ -1224,6 +1850,58 @@ def main(argv: list[str] | None = None) -> int:
                 f"[A25_Q1] mean_exc={summary['mean_exc_firing_rate_hz']:.2f} Гц, "
                 f"mean_inh={summary['mean_inh_firing_rate_hz']:.2f} Гц, "
                 f"verdict={summary['verdict']}",
+                file=sys.stderr,
+            )
+        elif tag == "A25_256":
+            print("[A25_256] sweep S0/S1/S2 on n_exc=256...", file=sys.stderr)
+            sweep = run_a25_sweep(
+                config_path="configs/baseline.yaml", label="256",
+            )
+            results.setdefault("A25_separability", {})
+            results["A25_separability"]["size_256"] = sweep
+            done.add("A25_256")
+            print(
+                f"[A25_256] done. "
+                f"S0={sweep['S0_no_pretrain']['separability']:.4f}, "
+                f"S1={sweep['S1_pretrain_10s']['separability']:.4f}, "
+                f"S2={sweep['S2_pretrain_30s']['separability']:.4f}",
+                file=sys.stderr,
+            )
+        elif tag == "A25_576":
+            print("[A25_576] sweep S0/S1/S2 on n_exc=576...", file=sys.stderr)
+            sweep = run_a25_sweep(
+                config_path="configs/snan_recon_576.yaml", label="576",
+            )
+            results.setdefault("A25_separability", {})
+            results["A25_separability"]["size_576"] = sweep
+            done.add("A25_576")
+            print(
+                f"[A25_576] done. "
+                f"S0={sweep['S0_no_pretrain']['separability']:.4f}, "
+                f"S1={sweep['S1_pretrain_10s']['separability']:.4f}, "
+                f"S2={sweep['S2_pretrain_30s']['separability']:.4f}",
+                file=sys.stderr,
+            )
+        elif tag == "A25_report":
+            print("[A25_report] generating verdict + size comparison plot...",
+                  file=sys.stderr)
+            sep_block = results.get("A25_separability", {})
+            if "size_256" not in sep_block or "size_576" not in sep_block:
+                print("[A25_report] ERROR: size_256 or size_576 missing",
+                      file=sys.stderr)
+                return 1
+            verdict = make_a25_verdict(
+                sep_block["size_256"], sep_block["size_576"]
+            )
+            sep_block["verdict"] = verdict
+            make_a25_size_comparison_plot(
+                sep_block["size_256"], sep_block["size_576"]
+            )
+            done.add("A25_report")
+            print(
+                f"[A25_report] verdict={verdict['summary']}, "
+                f"delta_256={verdict['delta_sep_256']}, "
+                f"delta_576={verdict['delta_sep_576']}",
                 file=sys.stderr,
             )
         else:
