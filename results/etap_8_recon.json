@@ -557,13 +557,13 @@
       "active_rate_hz": 80.0,
       "inactive_rate_hz": 10.0,
       "stationary_window_ms": [
-        3000.0,
-        5000.0
+        6000.0,
+        10000.0
       ],
-      "mean_exc_rate_hz": 14.0625,
-      "mean_inh_rate_hz": 17.375,
-      "ca_mean_stationary": 0.2115,
-      "ca_max_stationary": 0.2256,
+      "mean_exc_rate_hz": 14.8672,
+      "mean_inh_rate_hz": 18.3477,
+      "ca_mean_stationary": 0.2593,
+      "ca_max_stationary": 0.2797,
       "fraction_astro_above_threshold": 0.0,
       "a_astro_mean_stationary": 0.0,
       "a_astro_max_stationary": 0.0,
@@ -574,23 +574,23 @@
       "active_rate_hz": 95.0,
       "inactive_rate_hz": 10.0,
       "stationary_window_ms": [
-        3000.0,
-        5000.0
+        6000.0,
+        10000.0
       ],
-      "mean_exc_rate_hz": 17.0625,
-      "mean_inh_rate_hz": 23.7109,
-      "ca_mean_stationary": 0.2476,
-      "ca_max_stationary": 0.2678,
-      "fraction_astro_above_threshold": 0.0,
-      "a_astro_mean_stationary": 0.0,
-      "a_astro_max_stationary": 0.0,
-      "w_eff_mean_stationary": 0.5001,
-      "astrocytes_active": false
+      "mean_exc_rate_hz": 21.6328,
+      "mean_inh_rate_hz": 31.1992,
+      "ca_mean_stationary": 0.3236,
+      "ca_max_stationary": 0.3513,
+      "fraction_astro_above_threshold": 0.7617,
+      "a_astro_mean_stationary": 0.3031,
+      "a_astro_max_stationary": 0.5894,
+      "w_eff_mean_stationary": 0.8031,
+      "astrocytes_active": true
     },
     "verdict": {
       "regime_80_10_works": false,
-      "regime_95_10_works": false,
-      "recommendation": "both_fail",
+      "regime_95_10_works": true,
+      "recommendation": "use_95_10",
       "criteria": {
         "a_astro_mean_min": 0.01,
         "fraction_astro_above_threshold_min": 0.5

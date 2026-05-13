@@ -49,10 +49,13 @@ RESULTS_DIR = REPO_ROOT / "results" / "etap_8_recon"
 RESULTS_JSON = REPO_ROOT / "results" / "etap_8_recon.json"
 CONFIG_256 = REPO_ROOT / "configs" / "baseline.yaml"
 
-# Общие параметры
+# Общие параметры. После A2.7 phase 1 v1 (both_fail) — все временные
+# масштабы x2 по решению студента: warm-up 3→6 сек, stim 5→10 сек,
+# stationary 2→4 сек. Цель — дать Ca²⁺ (τ=3000 мс) больше времени для
+# накопления к стационару выше ca_threshold=0.3.
 SEED = 42
 WARM_UP_RATE_HZ = 10.0
-WARM_UP_MS = 3000.0
+WARM_UP_MS = 6000.0
 PRESENTATION_MS = 200.0
 PAUSE_MS = 1000.0
 WINDOW_MS = (50.0, 200.0)
@@ -72,7 +75,7 @@ def _run_diagnostic_regime(
     active_rate_hz: float,
     inactive_rate_hz: float,
     pattern_name: str = "K",
-    stim_duration_ms: float = 5000.0,
+    stim_duration_ms: float = 10000.0,
     bin_ms: float = 100.0,
 ) -> dict[str, Any]:
     """Один режим (active/inactive): warm-up 3 сек → стимуляция 5 сек.
@@ -162,8 +165,9 @@ def _run_diagnostic_regime(
         ts["a_astro_max"].append(float(np.mean(a_max_acc)))
         ts["w_eff_mean"].append(float(np.mean(w_eff_acc)))
 
-    # Стационарное окно — последние 2 секунды.
-    stationary_t0 = 3000.0
+    # Стационарное окно — последние 4 секунды (по решению студента,
+    # x2 от исходных 2 секунд).
+    stationary_t0 = 6000.0
     stationary_t1 = stim_duration_ms
     idx_stat = [i for i, t in enumerate(ts["t_ms"])
                 if stationary_t0 <= t <= stationary_t1]
@@ -260,11 +264,13 @@ def make_phase1_plot(res: dict[str, Any]) -> None:
         ts = res[regime_key]["_timeseries"]
         t = np.array(ts["t_ms"]) / 1000.0  # to seconds
 
+        stationary_t0_sec = 6.0  # x2 of original 3.0 sec
+
         # (a) firing rates
         ax = axes[0, col]
         ax.plot(t, ts["mean_exc_rate_hz"], label="exc", color="indianred", lw=1.5)
         ax.plot(t, ts["mean_inh_rate_hz"], label="inh", color="steelblue", lw=1.5)
-        ax.axvline(3.0, color="gray", linestyle=":", alpha=0.5,
+        ax.axvline(stationary_t0_sec, color="gray", linestyle=":", alpha=0.5,
                    label="stationary window")
         ax.set_title(f"(a) firing rates  [{regime_label}]")
         ax.set_xlabel("t, sec"); ax.set_ylabel("rate, Hz")
@@ -276,7 +282,7 @@ def make_phase1_plot(res: dict[str, Any]) -> None:
         ax.plot(t, ts["ca_max"], label="Ca max", color="purple", lw=1.5, alpha=0.7)
         ax.axhline(ca_threshold, color="red", linestyle="--",
                    label=f"ca_threshold={ca_threshold}", lw=1)
-        ax.axvline(3.0, color="gray", linestyle=":", alpha=0.5)
+        ax.axvline(stationary_t0_sec, color="gray", linestyle=":", alpha=0.5)
         ax.set_title(f"(b) Ca dynamics  [{regime_label}]")
         ax.set_xlabel("t, sec"); ax.set_ylabel("Ca")
         ax.legend(loc="best", fontsize=9); ax.grid(alpha=0.3)
@@ -285,7 +291,7 @@ def make_phase1_plot(res: dict[str, Any]) -> None:
         ax = axes[2, col]
         ax.plot(t, ts["a_astro_mean"], label="a_astro mean", color="darkgreen", lw=1.5)
         ax.plot(t, ts["a_astro_max"], label="a_astro max", color="olive", lw=1.5, alpha=0.7)
-        ax.axvline(3.0, color="gray", linestyle=":", alpha=0.5)
+        ax.axvline(stationary_t0_sec, color="gray", linestyle=":", alpha=0.5)
         ax.set_title(f"(c) astrocyte activation a_astro  [{regime_label}]")
         ax.set_xlabel("t, sec"); ax.set_ylabel("a_astro")
         ax.legend(loc="best", fontsize=9); ax.grid(alpha=0.3)
@@ -296,7 +302,7 @@ def make_phase1_plot(res: dict[str, Any]) -> None:
                 label="w_eff mean")
         ax.axhline(0.5, color="gray", linestyle="--", alpha=0.5,
                    label="w_base mean (≈0.5)")
-        ax.axvline(3.0, color="gray", linestyle=":", alpha=0.5)
+        ax.axvline(stationary_t0_sec, color="gray", linestyle=":", alpha=0.5)
         ax.set_title(f"(d) effective weights w_eff_mean  [{regime_label}]")
         ax.set_xlabel("t, sec"); ax.set_ylabel("w_eff")
         ax.legend(loc="best", fontsize=9); ax.grid(alpha=0.3)
