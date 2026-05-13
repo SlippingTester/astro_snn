@@ -418,6 +418,178 @@ def run_a2_sanity(
     }
 
 
+def _warm_up_network(
+    net,
+    duration_ms: float,
+    dt: float,
+    rate_hz_all: float,
+    rng: torch.Generator,
+) -> None:
+    """Warm-up прогон с нейтральным входом перед замером.
+
+    Все ``n_input`` нейронов получают одинаковый Poisson rate (10 Гц по
+    R.1.1). STDP должен быть заморожен ВНЕ функции (мы не трогаем флаг,
+    чтобы вызывающий код управлял этим явно).
+    """
+    n_steps = int(round(duration_ms / dt))
+    rate_vec = torch.full((net.n_input,), 1.0)  # все «активны» (но при
+    # передаче в _poisson_step_dual нужно различать active/inactive).
+    # Проще: явный Poisson на ровный 10 Гц через _poisson_step.
+    prob = rate_hz_all * dt * 1e-3
+    for _ in range(n_steps):
+        spikes_in = (torch.rand(net.n_input, generator=rng) < prob).float()
+        net.step(spikes_in, learn=True)  # learn=True OK (dw=0 если флаг)
+
+
+def run_a25_q1_sanity_576(
+    seed: int = 42,
+    pattern_name: str = "K",
+    duration_ms: float = 500.0,
+    active_rate_hz: float = 80.0,
+    inactive_rate_hz: float = 10.0,
+    warm_up_ms: float = 500.0,
+    warm_up_rate_hz: float = 10.0,
+    config_path: str = "configs/snan_recon_576.yaml",
+) -> dict[str, Any]:
+    """R.1.2 — sanity на n_exc=576.
+
+    Протокол:
+    1. Создать сеть из snan_recon_576.yaml (n_exc=576, n_astro=36).
+    2. γ=0, STDP frozen.
+    3. Warm-up 500 мс на нейтральном входе (10 Гц на всех 64).
+    4. Замер: 500 мс паттерна K (active=80, inactive=10), считать
+       mean exc firing rate за полные 500 мс (без отброса первых ms,
+       т.к. warm-up уже стабилизировал состояние).
+
+    Pass-диапазон: mean_exc_firing_rate ∈ [5, 25] Гц.
+    """
+    from network.acm_snn import ACMSNNNetwork
+    from utils.config import load_config
+
+    cfg_path = REPO_ROOT / config_path
+    cfg = load_config(cfg_path)
+    dt = cfg["simulation"]["dt"]
+
+    torch.manual_seed(seed)
+    net = ACMSNNNetwork(config=cfg)
+    _set_gamma(net, 0.0)
+    net.stdp_ee.set_learning_enabled(False)
+    net.reset()
+
+    assert net.n_exc == 576, f"expected n_exc=576, got {net.n_exc}"
+    assert net.astrocytes.n_astrocytes == 36, (
+        f"expected n_astro=36, got {net.astrocytes.n_astrocytes}"
+    )
+
+    n_steps = int(round(duration_ms / dt))
+    input_vec = to_input_vector(PATTERNS[pattern_name])
+
+    # Warm-up (отдельный RNG, чтобы не контаминировать измерение).
+    warm_rng = torch.Generator(); warm_rng.manual_seed(seed)
+    _warm_up_network(net, warm_up_ms, dt, warm_up_rate_hz, warm_rng)
+
+    # Замер.
+    rng = torch.Generator(); rng.manual_seed(seed + 100)
+    total_input = total_exc = total_inh = 0
+    bin_steps = int(round(10.0 / dt))
+    diag_input: list[int] = []
+    diag_exc: list[int] = []
+    diag_inh: list[int] = []
+    bin_i = bin_e = bin_h = 0
+    bin_count = 0
+    for s in range(n_steps):
+        spikes_in = _poisson_step_dual(
+            input_vec, active_rate_hz, inactive_rate_hz, dt, rng
+        )
+        result = net.step(spikes_in, learn=True)
+        n_in = int(spikes_in.sum().item())
+        n_e = int(result["exc_spikes"].sum().item())
+        n_i = int(result["inh_spikes"].sum().item())
+        total_input += n_in; total_exc += n_e; total_inh += n_i
+        bin_i += n_in; bin_e += n_e; bin_h += n_i
+        bin_count += 1
+        if bin_count == bin_steps:
+            diag_input.append(bin_i); diag_exc.append(bin_e); diag_inh.append(bin_h)
+            bin_i = bin_e = bin_h = 0
+            bin_count = 0
+    if bin_count > 0:
+        diag_input.append(bin_i); diag_exc.append(bin_e); diag_inh.append(bin_h)
+
+    duration_s = duration_ms / 1000.0
+    mean_exc_hz = total_exc / (net.n_exc * duration_s)
+    mean_inh_hz = total_inh / (net.n_inh * duration_s)
+    mean_input_hz = total_input / (net.n_input * duration_s)
+
+    pass_low, pass_high = 5.0, 25.0
+    in_range = pass_low <= mean_exc_hz <= pass_high
+
+    if mean_exc_hz < pass_low:
+        verdict = "underdrive"
+        recommendation = "raise active_rate_hz to 100 или 120 на 576"
+        active_rate_used = None  # ждать решения студента
+    elif mean_exc_hz > pass_high:
+        verdict = "overdrive"
+        recommendation = "lower active_rate_hz to 60 или 50 на 576"
+        active_rate_used = None
+    else:
+        verdict = "in_range"
+        recommendation = "fix active_rate_hz=80 для обоих размеров, идти в S0/S1/S2"
+        active_rate_used = 80
+
+    # Restore state.
+    _set_gamma(net, 2.0)
+    net.stdp_ee.set_learning_enabled(True)
+
+    # Plot.
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(1, 1, figsize=(11, 4.5))
+    t_ms = np.arange(len(diag_input)) * 10.0
+    ax.plot(t_ms, diag_input, label="input/10ms", color="gray", lw=0.7)
+    ax.plot(t_ms, diag_exc, label="exc/10ms", color="indianred", lw=1.0)
+    ax.plot(t_ms, diag_inh, label="inh/10ms", color="steelblue", lw=1.0)
+    ax.set_title(
+        f"A25 Q1 sanity (n_exc=576): pattern={pattern_name}, "
+        f"warm-up {warm_up_ms:.0f}ms @ {warm_up_rate_hz:.0f}Hz then "
+        f"{duration_ms:.0f}ms @ active={active_rate_hz:.0f}/"
+        f"inactive={inactive_rate_hz:.0f}Hz. "
+        f"mean exc = {mean_exc_hz:.2f} Гц "
+        f"({'IN RANGE' if in_range else 'OUT OF RANGE'} [5,25])"
+    )
+    ax.set_xlabel("t, ms (после warm-up)")
+    ax.set_ylabel("spikes per 10 ms (whole population)")
+    ax.legend(loc="upper right", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(RESULTS_DIR / "A25_Q1_sanity_576.png", dpi=120)
+    plt.close(fig)
+
+    return {
+        "size_n_exc": net.n_exc,
+        "size_n_inh": net.n_inh,
+        "size_n_astrocytes": net.astrocytes.n_astrocytes,
+        "config_path": config_path,
+        "pattern": pattern_name,
+        "seed": seed,
+        "warm_up_ms": warm_up_ms,
+        "warm_up_rate_hz_all": warm_up_rate_hz,
+        "duration_ms": duration_ms,
+        "active_rate_hz": active_rate_hz,
+        "inactive_rate_hz": inactive_rate_hz,
+        "gamma": 0.0,
+        "stdp_enabled": False,
+        "n_input_spikes_total": total_input,
+        "n_exc_spikes_total": total_exc,
+        "n_inh_spikes_total": total_inh,
+        "mean_input_firing_rate_hz": round(mean_input_hz, 4),
+        "mean_exc_firing_rate_hz": round(mean_exc_hz, 4),
+        "mean_inh_firing_rate_hz": round(mean_inh_hz, 4),
+        "in_range_5_25": in_range,
+        "verdict": verdict,
+        "recommendation": recommendation,
+        "active_rate_used_for_576": active_rate_used,
+        "active_rate_used_for_256": 80,
+    }
+
+
 def run_a2_zero_control(
     seed: int = 42,
     pattern_name: str = "K",
@@ -972,7 +1144,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--subexp",
-        choices=["A1", "A2_sanity", "A2", "A2_zero", "A3", "A4", "A5", "all"],
+        choices=["A1", "A2_sanity", "A2", "A2_zero",
+                 "A25_Q1", "A25_256", "A25_576",
+                 "A3", "A4", "A5", "all"],
         default="A1",
         help="Какой суб-эксперимент запустить.",
     )
@@ -1036,6 +1210,19 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 f"[A2_zero] corr_naive_KK={summary['corr_naive_KK']:.4f} "
                 f"(A2 v2 ref={summary['a2_v2_recall_corr_for_reference']:.4f}), "
+                f"verdict={summary['verdict']}",
+                file=sys.stderr,
+            )
+        elif tag == "A25_Q1":
+            print("[A25_Q1] running sanity check on n_exc=576...",
+                  file=sys.stderr)
+            summary = run_a25_q1_sanity_576()
+            results.setdefault("A25_separability", {})
+            results["A25_separability"]["Q1_sanity_576"] = summary
+            done.add("A25_Q1")
+            print(
+                f"[A25_Q1] mean_exc={summary['mean_exc_firing_rate_hz']:.2f} Гц, "
+                f"mean_inh={summary['mean_inh_firing_rate_hz']:.2f} Гц, "
                 f"verdict={summary['verdict']}",
                 file=sys.stderr,
             )
