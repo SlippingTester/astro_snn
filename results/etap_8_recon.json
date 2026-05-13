@@ -6,6 +6,7 @@
       "A25_256",
       "A25_576",
       "A25_Q1",
+      "A25_report",
       "A2_sanity",
       "A2_zero"
     ]
@@ -366,6 +367,20 @@
         "pretrain_total_input_spikes": 116023,
         "pretrain_mean_exc_rate_hz": 8.1503,
         "pretrain_mean_inh_rate_hz": 22.5497
+      }
+    },
+    "verdict": {
+      "stdp_helps_on_256": false,
+      "stdp_helps_on_576": false,
+      "size_amplifies_stdp": false,
+      "size_increases_baseline": true,
+      "delta_sep_256": 0.0369,
+      "delta_sep_576": 0.0035,
+      "non_monotonic": true,
+      "summary": "non_monotonic",
+      "thresholds": {
+        "stdp_helps": 0.05,
+        "size_amplifies": 0.02
       }
     }
   }
