@@ -418,6 +418,159 @@ def run_a2_sanity(
     }
 
 
+def run_a2_zero_control(
+    seed: int = 42,
+    pattern_name: str = "K",
+    presentation_ms: float = 200.0,
+    pause_ms: float = 1000.0,
+    active_rate_hz: float = 80.0,
+    inactive_rate_hz: float = 10.0,
+    window_ms: tuple[float, float] = (50.0, 200.0),
+) -> dict[str, Any]:
+    """P.1 — A2-zero deterministic baseline control.
+
+    Цель: проверить, не объясняется ли recall_corr в A2 v2 чистым
+    детерминизмом отклика на одинаковую битмапу (без какого-либо
+    обучения через STDP).
+
+    Протокол (TASK PATCH §P.1):
+    1. Сеть без pretrain (веса от torch.normal init, seed=42).
+    2. γ=0, STDP frozen.
+    3. Предъявление 1: 200 мс K → imprint_naive_K в окне [50, 200].
+    4. Пауза 1000 мс (все входы 0 Гц).
+    5. Предъявление 2: 200 мс K (другой Poisson seed) →
+       recall_naive_K в окне [50, 200].
+    6. corr_naive = pearson(imprint_naive_K, recall_naive_K).
+
+    Verdict thresholds:
+    * corr_naive >= 0.7 → "deterministic_baseline"
+      → A2 v2 метрика recall_corr не доказывает обучение
+    * corr_naive  < 0.5 → "stdp_dependent"
+      → A2 v2 что-то реально мерил кроме детерминизма
+    * 0.5 <= < 0.7   → "borderline"
+    """
+    from network.acm_snn import ACMSNNNetwork
+    from utils.config import load_config
+
+    cfg_path = REPO_ROOT / "configs" / "baseline.yaml"
+    cfg = load_config(cfg_path)
+    dt = cfg["simulation"]["dt"]
+
+    torch.manual_seed(seed)
+    net = ACMSNNNetwork(config=cfg)
+    _set_gamma(net, 0.0)
+    net.stdp_ee.set_learning_enabled(False)  # никакого обучения
+    net.reset()
+
+    presentation_steps = int(round(presentation_ms / dt))
+    pause_steps = int(round(pause_ms / dt))
+    w0 = int(round(window_ms[0] / dt))
+    w1 = int(round(window_ms[1] / dt))
+    window_s = (window_ms[1] - window_ms[0]) / 1000.0
+
+    input_vec = to_input_vector(PATTERNS[pattern_name])
+    zero_in = torch.zeros(net.n_input)
+
+    # Два разных Poisson stream — как в A2 v2 (input_rng vs recall_rng).
+    rng_imprint = torch.Generator(); rng_imprint.manual_seed(seed)
+    rng_recall = torch.Generator(); rng_recall.manual_seed(seed + 1)
+
+    imprint_accum = torch.zeros(net.n_exc)
+    recall_accum = torch.zeros(net.n_exc)
+    n_imp_in = n_imp_e = n_imp_h = 0
+    n_rec_in = n_rec_e = n_rec_h = 0
+
+    # === Предъявление 1: imprint_naive ===
+    for s in range(presentation_steps):
+        spikes_in = _poisson_step_dual(
+            input_vec, active_rate_hz, inactive_rate_hz, dt, rng_imprint
+        )
+        result = net.step(spikes_in, learn=True)  # learn=True OK (dw=0 через флаг)
+        if w0 <= s < w1:
+            imprint_accum += result["exc_spikes"]
+        n_imp_in += int(spikes_in.sum().item())
+        n_imp_e += int(result["exc_spikes"].sum().item())
+        n_imp_h += int(result["inh_spikes"].sum().item())
+
+    # === Пауза ===
+    for _ in range(pause_steps):
+        net.step(zero_in, learn=True)
+
+    # === Предъявление 2: recall_naive ===
+    for s in range(presentation_steps):
+        spikes_in = _poisson_step_dual(
+            input_vec, active_rate_hz, inactive_rate_hz, dt, rng_recall
+        )
+        result = net.step(spikes_in, learn=True)
+        if w0 <= s < w1:
+            recall_accum += result["exc_spikes"]
+        n_rec_in += int(spikes_in.sum().item())
+        n_rec_e += int(result["exc_spikes"].sum().item())
+        n_rec_h += int(result["inh_spikes"].sum().item())
+
+    imprint_naive = imprint_accum / window_s  # Hz
+    recall_naive = recall_accum / window_s
+
+    corr_naive = _correlation(recall_naive, imprint_naive)
+
+    # Verdict.
+    if corr_naive >= 0.7:
+        verdict = "deterministic_baseline"
+        interp = (
+            "A2 v2 recall_corr=0.779 объясняется детерминизмом отклика. "
+            "Метрика recall_corr несостоятельна как доказательство обучения."
+        )
+    elif corr_naive < 0.5:
+        verdict = "stdp_dependent"
+        interp = "A2 v2 мерил что-то кроме детерминизма."
+    else:
+        verdict = "borderline"
+        interp = (
+            "Пограничный случай: часть recall_corr в A2 v2 объясняется "
+            "детерминизмом, часть может зависеть от обучения."
+        )
+
+    # Restore state.
+    _set_gamma(net, 2.0)
+    net.stdp_ee.set_learning_enabled(True)
+
+    # Сравнение с A2 v2 — для контекста.
+    a2v2_corr = 0.7792  # из results JSON, рукой не дублирую — ссылочно
+
+    return {
+        "pattern": pattern_name,
+        "seed": seed,
+        "presentation_ms": presentation_ms,
+        "pause_ms": pause_ms,
+        "window_ms": list(window_ms),
+        "active_rate_hz": active_rate_hz,
+        "inactive_rate_hz": inactive_rate_hz,
+        "gamma": 0.0,
+        "stdp_enabled": False,
+        "n_pretrain_repetitions": 0,
+        "corr_naive_KK": round(corr_naive, 4),
+        "a2_v2_recall_corr_for_reference": a2v2_corr,
+        "imprint_naive_mean_hz": round(float(imprint_naive.mean().item()), 4),
+        "imprint_naive_std_hz": round(float(imprint_naive.std().item()), 4),
+        "imprint_naive_max_hz": round(float(imprint_naive.max().item()), 4),
+        "imprint_naive_sparsity_above_1Hz": round(
+            float((imprint_naive > 1.0).float().mean().item()), 4
+        ),
+        "recall_naive_mean_hz": round(float(recall_naive.mean().item()), 4),
+        "recall_naive_std_hz": round(float(recall_naive.std().item()), 4),
+        "diagnostic": {
+            "presentation_1_input_spikes": n_imp_in,
+            "presentation_1_exc_spikes": n_imp_e,
+            "presentation_1_inh_spikes": n_imp_h,
+            "presentation_2_input_spikes": n_rec_in,
+            "presentation_2_exc_spikes": n_rec_e,
+            "presentation_2_inh_spikes": n_rec_h,
+        },
+        "verdict": verdict,
+        "interpretation": interp,
+    }
+
+
 def run_a2(
     seed: int = 42,
     pattern_name: str = "K",
@@ -819,7 +972,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--subexp",
-        choices=["A1", "A2_sanity", "A2", "A3", "A4", "A5", "all"],
+        choices=["A1", "A2_sanity", "A2", "A2_zero", "A3", "A4", "A5", "all"],
         default="A1",
         help="Какой суб-эксперимент запустить.",
     )
@@ -872,6 +1025,18 @@ def main(argv: list[str] | None = None) -> int:
                 f"[A2] hist_class={summary['pretrain_w_base_histogram_class']}, "
                 f"recall_corr={summary['recall_corr_no_noise']:.3f}, "
                 f"all_pass={summary['all_pass']}",
+                file=sys.stderr,
+            )
+        elif tag == "A2_zero":
+            print("[A2_zero] running deterministic baseline control (P.1)...",
+                  file=sys.stderr)
+            summary = run_a2_zero_control()
+            results["A2_zero_control"] = summary
+            done.add("A2_zero")
+            print(
+                f"[A2_zero] corr_naive_KK={summary['corr_naive_KK']:.4f} "
+                f"(A2 v2 ref={summary['a2_v2_recall_corr_for_reference']:.4f}), "
+                f"verdict={summary['verdict']}",
                 file=sys.stderr,
             )
         else:
