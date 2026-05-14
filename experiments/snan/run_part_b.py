@@ -159,32 +159,53 @@ def _make_net_with_pretrained(json_data: dict[str, Any]):
     return net, cfg
 
 
-def phase_sustained(json_data: dict[str, Any]) -> dict[str, Any]:
-    print("[B.3] sustained testing ACM + SNN (~3 hours)...",
-          file=sys.stderr)
+_V2_OVERRIDES = dict(
+    warmup_duration_ms=2000,
+    cue_duration_ms=10000,
+    pause_after_cue_ms=1000,
+    measurement_window_ms=(6000, 10000),
+)
+
+
+def _testing_config(selected, gamma, variant: str = "v1"):
+    """Construct TestingConfig для sustained scenario.
+
+    variant='v1' — оригинальный TASK (cue=2 сек, warm=6 сек, окно [700, 2000]).
+    variant='v2' — после quick pilot (cue=10 сек, warm=2 сек, окно [6000, 10000]).
+    """
+    kwargs = dict(pattern_names=selected, gamma=gamma, stdp_enabled=False)
+    if variant == "v2":
+        kwargs.update(_V2_OVERRIDES)
+    return TestingConfig(**kwargs)
+
+
+def phase_sustained(
+    json_data: dict[str, Any], variant: str = "v1",
+) -> dict[str, Any]:
+    suffix = " v2" if variant == "v2" else ""
+    print(f"[B.3{suffix}] sustained testing ACM + SNN...", file=sys.stderr)
     selected = _selected_patterns(json_data)
     imprints = _load_imprints()
 
     # ACM-SNN (γ=2)
-    print("[B.3] scenario A: ACM-SNN (γ=2)...", file=sys.stderr)
+    print(f"[B.3{suffix}] scenario A: ACM-SNN (γ=2)...", file=sys.stderr)
     net_acm, cfg_acm = _make_net_with_pretrained(json_data)
     dt = float(cfg_acm["simulation"]["dt"])
-    config_acm = TestingConfig(
-        pattern_names=selected, gamma=2.0, stdp_enabled=False)
+    config_acm = _testing_config(selected, gamma=2.0, variant=variant)
     t0 = time.perf_counter()
     res_acm = run_sustained_testing(net_acm, config_acm, imprints, dt=dt)
     wall_acm = time.perf_counter() - t0
-    print(f"[B.3] ACM-SNN done in {wall_acm:.1f}s", file=sys.stderr)
+    print(f"[B.3{suffix}] ACM-SNN done in {wall_acm:.1f}s", file=sys.stderr)
 
     # SNN baseline (γ=0)
-    print("[B.3] scenario B: SNN baseline (γ=0)...", file=sys.stderr)
+    print(f"[B.3{suffix}] scenario B: SNN baseline (γ=0)...", file=sys.stderr)
     net_snn, cfg_snn = _make_net_with_pretrained(json_data)
-    config_snn = TestingConfig(
-        pattern_names=selected, gamma=0.0, stdp_enabled=False)
+    config_snn = _testing_config(selected, gamma=0.0, variant=variant)
     t0 = time.perf_counter()
     res_snn = run_sustained_testing(net_snn, config_snn, imprints, dt=dt)
     wall_snn = time.perf_counter() - t0
-    print(f"[B.3] SNN baseline done in {wall_snn:.1f}s", file=sys.stderr)
+    print(f"[B.3{suffix}] SNN baseline done in {wall_snn:.1f}s",
+          file=sys.stderr)
 
     aggregated = aggregate_separability(res_acm, res_snn)
     rob = robustness_curve(res_acm, res_snn)
@@ -632,6 +653,13 @@ def main(argv: list[str] | None = None) -> int:
         choices=["b1", "pretrain", "sustained", "cued", "analyze", "all"],
         required=True,
     )
+    parser.add_argument(
+        "--variant",
+        choices=["v1", "v2"],
+        default="v1",
+        help=("v1 — оригинальный TASK (cue=2 сек, warm=6 сек). "
+              "v2 — после pilot (cue=10 сек, warm=2 сек, окно [6000, 10000])."),
+    )
     args = parser.parse_args(argv)
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -652,8 +680,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
     if args.phase in ("sustained", "all"):
-        b3 = phase_sustained(json_data)
-        json_data["B3_sustained"] = b3
+        b3 = phase_sustained(json_data, variant=args.variant)
+        key = "B3_sustained_v2" if args.variant == "v2" else "B3_sustained"
+        json_data[key] = b3
         _save_json(json_data)
         if args.phase == "sustained":
             return 0
