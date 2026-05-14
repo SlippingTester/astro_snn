@@ -1,0 +1,50 @@
+{
+  "B1_pattern_selection": {
+    "selected_patterns": [
+      "X",
+      "U",
+      "E",
+      "A",
+      "0",
+      "1",
+      "2"
+    ],
+    "min_pairwise_hamming": 19,
+    "mean_pairwise_hamming": 28.48,
+    "mean_density": 0.3415,
+    "density_variance": 0.005331,
+    "alternatives": [
+      {
+        "min_hamming": 19,
+        "mean_hamming": 29.9,
+        "density_variance": 0.005331,
+        "mean_density": 0.3415,
+        "patterns": [
+          "X",
+          "E",
+          "A",
+          "0",
+          "1",
+          "2",
+          "4"
+        ]
+      },
+      {
+        "min_hamming": 19,
+        "mean_hamming": 28.95,
+        "density_variance": 0.00577,
+        "mean_density": 0.3393,
+        "patterns": [
+          "K",
+          "E",
+          "A",
+          "0",
+          "1",
+          "2",
+          "4"
+        ]
+      }
+    ],
+    "n_combinations_evaluated": 120
+  }
+}
