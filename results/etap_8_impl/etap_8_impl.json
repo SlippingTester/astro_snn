@@ -6516,5 +6516,128 @@
       ]
     },
     "wall_time_sec_total": 27552.46
+  },
+  "B3v2_diagnostics": {
+    "a_astro_per_pattern": {
+      "acm_snn": {
+        "X": {
+          "mean": 0.471971,
+          "std": 0.028567,
+          "min": 0.431804,
+          "max": 0.495805
+        },
+        "U": {
+          "mean": 0.720241,
+          "std": 0.008611,
+          "min": 0.709098,
+          "max": 0.730068
+        },
+        "E": {
+          "mean": 0.814557,
+          "std": 0.003726,
+          "min": 0.811367,
+          "max": 0.819784
+        },
+        "A": {
+          "mean": 0.834409,
+          "std": 0.003956,
+          "min": 0.828816,
+          "max": 0.837287
+        },
+        "0": {
+          "mean": 0.913655,
+          "std": 0.001903,
+          "min": 0.911062,
+          "max": 0.915577
+        },
+        "1": {
+          "mean": 0.821995,
+          "std": 0.006009,
+          "min": 0.817117,
+          "max": 0.83046
+        },
+        "2": {
+          "mean": 0.838005,
+          "std": 0.003825,
+          "min": 0.83322,
+          "max": 0.842583
+        }
+      },
+      "snn_baseline": {
+        "X": {
+          "mean": 0.354532,
+          "std": 0.01953,
+          "min": 0.327171,
+          "max": 0.371484
+        },
+        "U": {
+          "mean": 0.685241,
+          "std": 0.011831,
+          "min": 0.671273,
+          "max": 0.700203
+        },
+        "E": {
+          "mean": 0.797063,
+          "std": 0.003978,
+          "min": 0.791923,
+          "max": 0.801614
+        },
+        "A": {
+          "mean": 0.83088,
+          "std": 0.003883,
+          "min": 0.825421,
+          "max": 0.83413
+        },
+        "0": {
+          "mean": 0.913277,
+          "std": 0.001987,
+          "min": 0.910589,
+          "max": 0.91533
+        },
+        "1": {
+          "mean": 0.807727,
+          "std": 0.007519,
+          "min": 0.80147,
+          "max": 0.818301
+        },
+        "2": {
+          "mean": 0.829938,
+          "std": 0.005408,
+          "min": 0.823427,
+          "max": 0.836669
+        }
+      },
+      "inter_pattern_homogeneity_acm": 0.827,
+      "inter_pattern_homogeneity_snn": 0.7701,
+      "interpretation": "homogeneity_index ≈ 1 → astrocyte activation is uniform across patterns (no pattern-specific gating)"
+    },
+    "over_excitation": {
+      "snn_mean_exc_rate_hz": 24.9148,
+      "snn_max_exc_rate_hz": 37.6465,
+      "acm_mean_exc_rate_hz": 41.4518,
+      "acm_max_exc_rate_hz": 62.3447,
+      "snn_frac_neurons_above_30hz_at_noise_0": 0.119,
+      "acm_frac_neurons_above_30hz_at_noise_0": 0.9286,
+      "over_excitation_confirmed": true
+    },
+    "pattern_specificity": {
+      "acm_snn": {
+        "corr_a_astro_with_exc_rate": 0.8462
+      },
+      "snn_baseline": {
+        "corr_a_astro_with_exc_rate": 0.7544
+      }
+    },
+    "decomposition": {
+      "architectural_baseline_sep": 0.283,
+      "architectural_baseline_source": "results/etap_8_recon.json A25_separability.size_256.S0_no_pretrain.separability",
+      "snn_b3v2_sep_at_n0": 0.3251,
+      "acm_b3v2_sep_at_n0": 0.2486,
+      "stdp_contribution_sep": 0.0421,
+      "gamma_contribution_sep": -0.0765,
+      "stdp_helps": false,
+      "gamma_helps_in_this_regime": false
+    },
+    "interpretation": "global_modulation_lacks_pattern_specificity"
   }
 }
