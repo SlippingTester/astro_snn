@@ -292,6 +292,24 @@ class ACMSNNNetwork(nn.Module):
                 int(self._step_counter.item()),
             )
 
+    def set_gamma(self, value: float) -> None:
+        """Установить силу астроцитарной модуляции (γ).
+
+        Этап 8 part B (TASK §2.2): метод-обёртка для удобного переключения
+        между ACM-SNN (γ=2) и SNN baseline (γ=0) без правки конфига.
+        Не вызывается в default-pathway → бит-в-бит совместимо с baseline.
+
+        ``astrocytes.gamma`` хранится как Python float (не tensor) — см.
+        ``AstrocyteLayer.__init__:87``. Защитный isinstance оставлен на
+        случай, если в будущем ``gamma`` будет переведён в register_buffer
+        (например, ради ``.to(device)`` или batched-режима).
+        """
+        gamma_attr = self.astrocytes.gamma
+        if isinstance(gamma_attr, torch.Tensor):
+            self.astrocytes.gamma.fill_(float(value))
+        else:
+            self.astrocytes.gamma = float(value)
+
     def step(
             self,
             input_spikes: torch.Tensor,
