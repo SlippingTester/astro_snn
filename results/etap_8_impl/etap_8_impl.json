@@ -3315,5 +3315,3206 @@
       ]
     },
     "wall_time_sec_total": 21005.72
+  },
+  "B3_sustained_v2": {
+    "acm_snn": {
+      "per_pattern": {
+        "X": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8569,
+              "corr_with_others": {
+                "U": 0.5523,
+                "E": 0.4643,
+                "A": 0.5346,
+                "0": 0.5707,
+                "1": 0.5369,
+                "2": 0.4918
+              },
+              "a_astro_mean_during_window": 0.495805,
+              "a_astro_at_window_start": 0.138955,
+              "a_astro_at_window_end": 0.811536,
+              "mean_exc_rate_during_window_hz": 24.3086,
+              "wall_time_sec": 127.514
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8599,
+              "corr_with_others": {
+                "U": 0.5523,
+                "E": 0.4792,
+                "A": 0.5349,
+                "0": 0.5824,
+                "1": 0.5424,
+                "2": 0.4942
+              },
+              "a_astro_mean_during_window": 0.488304,
+              "a_astro_at_window_start": 0.123321,
+              "a_astro_at_window_end": 0.809291,
+              "mean_exc_rate_during_window_hz": 24.6865,
+              "wall_time_sec": 130.328
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8633,
+              "corr_with_others": {
+                "U": 0.5381,
+                "E": 0.4582,
+                "A": 0.5133,
+                "0": 0.5591,
+                "1": 0.5377,
+                "2": 0.481
+              },
+              "a_astro_mean_during_window": 0.431804,
+              "a_astro_at_window_start": 0.089463,
+              "a_astro_at_window_end": 0.770832,
+              "mean_exc_rate_during_window_hz": 23.4775,
+              "wall_time_sec": 132.115
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7004,
+              "corr_with_others": {
+                "U": 0.5525,
+                "E": 0.5245,
+                "A": 0.6121,
+                "0": 0.6721,
+                "1": 0.6217,
+                "2": 0.58
+              },
+              "a_astro_mean_during_window": 0.825109,
+              "a_astro_at_window_start": 0.598149,
+              "a_astro_at_window_end": 0.945143,
+              "mean_exc_rate_during_window_hz": 37.624,
+              "wall_time_sec": 132.134
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7078,
+              "corr_with_others": {
+                "U": 0.5427,
+                "E": 0.5059,
+                "A": 0.6182,
+                "0": 0.6977,
+                "1": 0.626,
+                "2": 0.5647
+              },
+              "a_astro_mean_during_window": 0.81366,
+              "a_astro_at_window_start": 0.572522,
+              "a_astro_at_window_end": 0.941516,
+              "mean_exc_rate_during_window_hz": 36.5898,
+              "wall_time_sec": 132.122
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.6959,
+              "corr_with_others": {
+                "U": 0.5779,
+                "E": 0.5377,
+                "A": 0.6067,
+                "0": 0.6612,
+                "1": 0.5885,
+                "2": 0.5588
+              },
+              "a_astro_mean_during_window": 0.691789,
+              "a_astro_at_window_start": 0.325892,
+              "a_astro_at_window_end": 0.901472,
+              "mean_exc_rate_during_window_hz": 29.9609,
+              "wall_time_sec": 131.984
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.6629,
+              "corr_with_others": {
+                "U": 0.5867,
+                "E": 0.5799,
+                "A": 0.5946,
+                "0": 0.7251,
+                "1": 0.6014,
+                "2": 0.5847
+              },
+              "a_astro_mean_during_window": 0.591387,
+              "a_astro_at_window_start": 0.173467,
+              "a_astro_at_window_end": 0.865123,
+              "mean_exc_rate_during_window_hz": 27.918,
+              "wall_time_sec": 133.226
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.6286,
+              "corr_with_others": {
+                "U": 0.5685,
+                "E": 0.5663,
+                "A": 0.6273,
+                "0": 0.7034,
+                "1": 0.6116,
+                "2": 0.5818
+              },
+              "a_astro_mean_during_window": 0.855834,
+              "a_astro_at_window_start": 0.667507,
+              "a_astro_at_window_end": 0.954843,
+              "mean_exc_rate_during_window_hz": 39.3301,
+              "wall_time_sec": 133.761
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.6109,
+              "corr_with_others": {
+                "U": 0.5477,
+                "E": 0.4843,
+                "A": 0.6414,
+                "0": 0.6794,
+                "1": 0.615,
+                "2": 0.588
+              },
+              "a_astro_mean_during_window": 0.829756,
+              "a_astro_at_window_start": 0.608442,
+              "a_astro_at_window_end": 0.94662,
+              "mean_exc_rate_during_window_hz": 37.2354,
+              "wall_time_sec": 132.479
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.5592,
+              "corr_with_others": {
+                "U": 0.5871,
+                "E": 0.6256,
+                "A": 0.6032,
+                "0": 0.7324,
+                "1": 0.6401,
+                "2": 0.6579
+              },
+              "a_astro_mean_during_window": 0.899251,
+              "a_astro_at_window_start": 0.767094,
+              "a_astro_at_window_end": 0.968464,
+              "mean_exc_rate_during_window_hz": 46.8486,
+              "wall_time_sec": 133.44
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.5115,
+              "corr_with_others": {
+                "U": 0.5633,
+                "E": 0.5407,
+                "A": 0.584,
+                "0": 0.7221,
+                "1": 0.6907,
+                "2": 0.5915
+              },
+              "a_astro_mean_during_window": 0.86224,
+              "a_astro_at_window_start": 0.682148,
+              "a_astro_at_window_end": 0.956857,
+              "mean_exc_rate_during_window_hz": 41.374,
+              "wall_time_sec": 133.853
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.5691,
+              "corr_with_others": {
+                "U": 0.5947,
+                "E": 0.5566,
+                "A": 0.6546,
+                "0": 0.7045,
+                "1": 0.6533,
+                "2": 0.645
+              },
+              "a_astro_mean_during_window": 0.88187,
+              "a_astro_at_window_start": 0.72715,
+              "a_astro_at_window_end": 0.963016,
+              "mean_exc_rate_during_window_hz": 44.25,
+              "wall_time_sec": 132.64
+            }
+          ]
+        },
+        "U": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8494,
+              "corr_with_others": {
+                "X": 0.472,
+                "E": 0.653,
+                "A": 0.6381,
+                "0": 0.773,
+                "1": 0.5667,
+                "2": 0.6313
+              },
+              "a_astro_mean_during_window": 0.721558,
+              "a_astro_at_window_start": 0.383893,
+              "a_astro_at_window_end": 0.911376,
+              "mean_exc_rate_during_window_hz": 30.9717,
+              "wall_time_sec": 132.912
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8404,
+              "corr_with_others": {
+                "X": 0.4677,
+                "E": 0.6545,
+                "A": 0.6342,
+                "0": 0.77,
+                "1": 0.5575,
+                "2": 0.6344
+              },
+              "a_astro_mean_during_window": 0.730068,
+              "a_astro_at_window_start": 0.40017,
+              "a_astro_at_window_end": 0.914225,
+              "mean_exc_rate_during_window_hz": 31.1572,
+              "wall_time_sec": 133.569
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8458,
+              "corr_with_others": {
+                "X": 0.4667,
+                "E": 0.6591,
+                "A": 0.6395,
+                "0": 0.7787,
+                "1": 0.5692,
+                "2": 0.6346
+              },
+              "a_astro_mean_during_window": 0.709098,
+              "a_astro_at_window_start": 0.356878,
+              "a_astro_at_window_end": 0.907381,
+              "mean_exc_rate_during_window_hz": 30.6367,
+              "wall_time_sec": 133.092
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.758,
+              "corr_with_others": {
+                "X": 0.5179,
+                "E": 0.607,
+                "A": 0.6357,
+                "0": 0.8029,
+                "1": 0.5717,
+                "2": 0.5834
+              },
+              "a_astro_mean_during_window": 0.780051,
+              "a_astro_at_window_start": 0.499002,
+              "a_astro_at_window_end": 0.930775,
+              "mean_exc_rate_during_window_hz": 33.7002,
+              "wall_time_sec": 138.136
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7654,
+              "corr_with_others": {
+                "X": 0.4877,
+                "E": 0.6222,
+                "A": 0.6341,
+                "0": 0.7572,
+                "1": 0.5769,
+                "2": 0.6467
+              },
+              "a_astro_mean_during_window": 0.786067,
+              "a_astro_at_window_start": 0.511625,
+              "a_astro_at_window_end": 0.932727,
+              "mean_exc_rate_during_window_hz": 34.501,
+              "wall_time_sec": 133.871
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7558,
+              "corr_with_others": {
+                "X": 0.4868,
+                "E": 0.6241,
+                "A": 0.6348,
+                "0": 0.7508,
+                "1": 0.5626,
+                "2": 0.6223
+              },
+              "a_astro_mean_during_window": 0.833112,
+              "a_astro_at_window_start": 0.616264,
+              "a_astro_at_window_end": 0.947666,
+              "mean_exc_rate_during_window_hz": 37.4814,
+              "wall_time_sec": 133.863
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.6968,
+              "corr_with_others": {
+                "X": 0.4567,
+                "E": 0.6334,
+                "A": 0.6902,
+                "0": 0.7496,
+                "1": 0.6289,
+                "2": 0.7067
+              },
+              "a_astro_mean_during_window": 0.86998,
+              "a_astro_at_window_start": 0.699934,
+              "a_astro_at_window_end": 0.959283,
+              "mean_exc_rate_during_window_hz": 41.8057,
+              "wall_time_sec": 134.518
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.6912,
+              "corr_with_others": {
+                "X": 0.4476,
+                "E": 0.6716,
+                "A": 0.6617,
+                "0": 0.7495,
+                "1": 0.6173,
+                "2": 0.6808
+              },
+              "a_astro_mean_during_window": 0.888641,
+              "a_astro_at_window_start": 0.742684,
+              "a_astro_at_window_end": 0.96514,
+              "mean_exc_rate_during_window_hz": 45.2793,
+              "wall_time_sec": 134.552
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7085,
+              "corr_with_others": {
+                "X": 0.3943,
+                "E": 0.6208,
+                "A": 0.6701,
+                "0": 0.7513,
+                "1": 0.6508,
+                "2": 0.6409
+              },
+              "a_astro_mean_during_window": 0.845645,
+              "a_astro_at_window_start": 0.644561,
+              "a_astro_at_window_end": 0.951623,
+              "mean_exc_rate_during_window_hz": 39.2588,
+              "wall_time_sec": 133.063
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.6473,
+              "corr_with_others": {
+                "X": 0.4723,
+                "E": 0.6352,
+                "A": 0.6773,
+                "0": 0.7288,
+                "1": 0.6256,
+                "2": 0.6809
+              },
+              "a_astro_mean_during_window": 0.894479,
+              "a_astro_at_window_start": 0.756115,
+              "a_astro_at_window_end": 0.966968,
+              "mean_exc_rate_during_window_hz": 46.417,
+              "wall_time_sec": 133.137
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.6447,
+              "corr_with_others": {
+                "X": 0.4969,
+                "E": 0.6452,
+                "A": 0.6714,
+                "0": 0.7409,
+                "1": 0.6463,
+                "2": 0.6526
+              },
+              "a_astro_mean_during_window": 0.879547,
+              "a_astro_at_window_start": 0.721817,
+              "a_astro_at_window_end": 0.962286,
+              "mean_exc_rate_during_window_hz": 43.9785,
+              "wall_time_sec": 133.754
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.6393,
+              "corr_with_others": {
+                "X": 0.4301,
+                "E": 0.6366,
+                "A": 0.622,
+                "0": 0.7357,
+                "1": 0.6195,
+                "2": 0.6782
+              },
+              "a_astro_mean_during_window": 0.89079,
+              "a_astro_at_window_start": 0.747614,
+              "a_astro_at_window_end": 0.965813,
+              "mean_exc_rate_during_window_hz": 44.1973,
+              "wall_time_sec": 133.73
+            }
+          ]
+        },
+        "E": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8023,
+              "corr_with_others": {
+                "X": 0.4192,
+                "U": 0.6062,
+                "A": 0.6316,
+                "0": 0.6989,
+                "1": 0.6142,
+                "2": 0.6973
+              },
+              "a_astro_mean_during_window": 0.811367,
+              "a_astro_at_window_start": 0.568532,
+              "a_astro_at_window_end": 0.940726,
+              "mean_exc_rate_during_window_hz": 36.0527,
+              "wall_time_sec": 133.716
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.794,
+              "corr_with_others": {
+                "X": 0.4159,
+                "U": 0.604,
+                "A": 0.6296,
+                "0": 0.6905,
+                "1": 0.6077,
+                "2": 0.6999
+              },
+              "a_astro_mean_during_window": 0.819784,
+              "a_astro_at_window_start": 0.586747,
+              "a_astro_at_window_end": 0.943427,
+              "mean_exc_rate_during_window_hz": 36.1748,
+              "wall_time_sec": 133.808
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.798,
+              "corr_with_others": {
+                "X": 0.4193,
+                "U": 0.6033,
+                "A": 0.6237,
+                "0": 0.6929,
+                "1": 0.6075,
+                "2": 0.6961
+              },
+              "a_astro_mean_during_window": 0.812521,
+              "a_astro_at_window_start": 0.571038,
+              "a_astro_at_window_end": 0.941096,
+              "mean_exc_rate_during_window_hz": 36.1562,
+              "wall_time_sec": 133.382
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7364,
+              "corr_with_others": {
+                "X": 0.4078,
+                "U": 0.5846,
+                "A": 0.6352,
+                "0": 0.724,
+                "1": 0.6141,
+                "2": 0.6796
+              },
+              "a_astro_mean_during_window": 0.848711,
+              "a_astro_at_window_start": 0.651811,
+              "a_astro_at_window_end": 0.952573,
+              "mean_exc_rate_during_window_hz": 39.3018,
+              "wall_time_sec": 133.925
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7285,
+              "corr_with_others": {
+                "X": 0.4601,
+                "U": 0.6191,
+                "A": 0.6536,
+                "0": 0.7275,
+                "1": 0.6096,
+                "2": 0.6796
+              },
+              "a_astro_mean_during_window": 0.866353,
+              "a_astro_at_window_start": 0.691798,
+              "a_astro_at_window_end": 0.958135,
+              "mean_exc_rate_during_window_hz": 41.8535,
+              "wall_time_sec": 133.427
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7398,
+              "corr_with_others": {
+                "X": 0.4034,
+                "U": 0.6078,
+                "A": 0.6377,
+                "0": 0.6777,
+                "1": 0.6138,
+                "2": 0.7169
+              },
+              "a_astro_mean_during_window": 0.844401,
+              "a_astro_at_window_start": 0.641989,
+              "a_astro_at_window_end": 0.951217,
+              "mean_exc_rate_during_window_hz": 38.707,
+              "wall_time_sec": 133.633
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7091,
+              "corr_with_others": {
+                "X": 0.4382,
+                "U": 0.6137,
+                "A": 0.6226,
+                "0": 0.6763,
+                "1": 0.5746,
+                "2": 0.6571
+              },
+              "a_astro_mean_during_window": 0.798808,
+              "a_astro_at_window_start": 0.539168,
+              "a_astro_at_window_end": 0.936817,
+              "mean_exc_rate_during_window_hz": 34.5654,
+              "wall_time_sec": 143.929
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.6819,
+              "corr_with_others": {
+                "X": 0.4034,
+                "U": 0.5747,
+                "A": 0.665,
+                "0": 0.6992,
+                "1": 0.6388,
+                "2": 0.6758
+              },
+              "a_astro_mean_during_window": 0.892554,
+              "a_astro_at_window_start": 0.751668,
+              "a_astro_at_window_end": 0.966367,
+              "mean_exc_rate_during_window_hz": 46.8037,
+              "wall_time_sec": 148.456
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7074,
+              "corr_with_others": {
+                "X": 0.5014,
+                "U": 0.6455,
+                "A": 0.6421,
+                "0": 0.7484,
+                "1": 0.6134,
+                "2": 0.6951
+              },
+              "a_astro_mean_during_window": 0.877157,
+              "a_astro_at_window_start": 0.716299,
+              "a_astro_at_window_end": 0.961539,
+              "mean_exc_rate_during_window_hz": 43.2139,
+              "wall_time_sec": 144.727
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.6466,
+              "corr_with_others": {
+                "X": 0.4743,
+                "U": 0.5654,
+                "A": 0.6552,
+                "0": 0.7241,
+                "1": 0.6371,
+                "2": 0.7043
+              },
+              "a_astro_mean_during_window": 0.900357,
+              "a_astro_at_window_start": 0.769649,
+              "a_astro_at_window_end": 0.96881,
+              "mean_exc_rate_during_window_hz": 48.7695,
+              "wall_time_sec": 144.848
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.6789,
+              "corr_with_others": {
+                "X": 0.3461,
+                "U": 0.5595,
+                "A": 0.669,
+                "0": 0.7411,
+                "1": 0.6656,
+                "2": 0.6978
+              },
+              "a_astro_mean_during_window": 0.893238,
+              "a_astro_at_window_start": 0.753256,
+              "a_astro_at_window_end": 0.96658,
+              "mean_exc_rate_during_window_hz": 45.9277,
+              "wall_time_sec": 143.632
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.6432,
+              "corr_with_others": {
+                "X": 0.429,
+                "U": 0.5859,
+                "A": 0.6298,
+                "0": 0.7395,
+                "1": 0.6091,
+                "2": 0.7138
+              },
+              "a_astro_mean_during_window": 0.896008,
+              "a_astro_at_window_start": 0.759625,
+              "a_astro_at_window_end": 0.967448,
+              "mean_exc_rate_during_window_hz": 46.8193,
+              "wall_time_sec": 144.412
+            }
+          ]
+        },
+        "A": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8319,
+              "corr_with_others": {
+                "X": 0.4322,
+                "U": 0.5867,
+                "E": 0.5537,
+                "0": 0.7116,
+                "1": 0.609,
+                "2": 0.6352
+              },
+              "a_astro_mean_during_window": 0.837125,
+              "a_astro_at_window_start": 0.625172,
+              "a_astro_at_window_end": 0.948942,
+              "mean_exc_rate_during_window_hz": 38.2832,
+              "wall_time_sec": 144.327
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8353,
+              "corr_with_others": {
+                "X": 0.4349,
+                "U": 0.5879,
+                "E": 0.5522,
+                "0": 0.7051,
+                "1": 0.5952,
+                "2": 0.6306
+              },
+              "a_astro_mean_during_window": 0.828816,
+              "a_astro_at_window_start": 0.606292,
+              "a_astro_at_window_end": 0.946325,
+              "mean_exc_rate_during_window_hz": 37.0615,
+              "wall_time_sec": 147.351
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8308,
+              "corr_with_others": {
+                "X": 0.4289,
+                "U": 0.5859,
+                "E": 0.5618,
+                "0": 0.7086,
+                "1": 0.6084,
+                "2": 0.6399
+              },
+              "a_astro_mean_during_window": 0.837287,
+              "a_astro_at_window_start": 0.625466,
+              "a_astro_at_window_end": 0.948997,
+              "mean_exc_rate_during_window_hz": 37.8467,
+              "wall_time_sec": 144.407
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7795,
+              "corr_with_others": {
+                "X": 0.4045,
+                "U": 0.5612,
+                "E": 0.5725,
+                "0": 0.7224,
+                "1": 0.6113,
+                "2": 0.6439
+              },
+              "a_astro_mean_during_window": 0.885681,
+              "a_astro_at_window_start": 0.73587,
+              "a_astro_at_window_end": 0.964212,
+              "mean_exc_rate_during_window_hz": 43.5029,
+              "wall_time_sec": 145.339
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7717,
+              "corr_with_others": {
+                "X": 0.4322,
+                "U": 0.617,
+                "E": 0.5973,
+                "0": 0.732,
+                "1": 0.6138,
+                "2": 0.6814
+              },
+              "a_astro_mean_during_window": 0.876579,
+              "a_astro_at_window_start": 0.714981,
+              "a_astro_at_window_end": 0.961357,
+              "mean_exc_rate_during_window_hz": 43.5713,
+              "wall_time_sec": 139.724
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7992,
+              "corr_with_others": {
+                "X": 0.4582,
+                "U": 0.576,
+                "E": 0.5463,
+                "0": 0.7143,
+                "1": 0.6396,
+                "2": 0.6696
+              },
+              "a_astro_mean_during_window": 0.874627,
+              "a_astro_at_window_start": 0.71049,
+              "a_astro_at_window_end": 0.960746,
+              "mean_exc_rate_during_window_hz": 43.6738,
+              "wall_time_sec": 140.363
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7831,
+              "corr_with_others": {
+                "X": 0.427,
+                "U": 0.5755,
+                "E": 0.5393,
+                "0": 0.7017,
+                "1": 0.5865,
+                "2": 0.6244
+              },
+              "a_astro_mean_during_window": 0.886944,
+              "a_astro_at_window_start": 0.738769,
+              "a_astro_at_window_end": 0.964608,
+              "mean_exc_rate_during_window_hz": 44.21,
+              "wall_time_sec": 142.128
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7266,
+              "corr_with_others": {
+                "X": 0.4505,
+                "U": 0.541,
+                "E": 0.5756,
+                "0": 0.7074,
+                "1": 0.6162,
+                "2": 0.6294
+              },
+              "a_astro_mean_during_window": 0.880947,
+              "a_astro_at_window_start": 0.724993,
+              "a_astro_at_window_end": 0.962728,
+              "mean_exc_rate_during_window_hz": 42.2295,
+              "wall_time_sec": 138.702
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7157,
+              "corr_with_others": {
+                "X": 0.453,
+                "U": 0.566,
+                "E": 0.5946,
+                "0": 0.7481,
+                "1": 0.623,
+                "2": 0.6143
+              },
+              "a_astro_mean_during_window": 0.8955,
+              "a_astro_at_window_start": 0.758459,
+              "a_astro_at_window_end": 0.967289,
+              "mean_exc_rate_during_window_hz": 47.1475,
+              "wall_time_sec": 138.391
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.6958,
+              "corr_with_others": {
+                "X": 0.4361,
+                "U": 0.6019,
+                "E": 0.5962,
+                "0": 0.7614,
+                "1": 0.6265,
+                "2": 0.6228
+              },
+              "a_astro_mean_during_window": 0.846385,
+              "a_astro_at_window_start": 0.646428,
+              "a_astro_at_window_end": 0.951845,
+              "mean_exc_rate_during_window_hz": 37.8145,
+              "wall_time_sec": 137.784
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7082,
+              "corr_with_others": {
+                "X": 0.5377,
+                "U": 0.5972,
+                "E": 0.5748,
+                "0": 0.6993,
+                "1": 0.6398,
+                "2": 0.6397
+              },
+              "a_astro_mean_during_window": 0.889531,
+              "a_astro_at_window_start": 0.744717,
+              "a_astro_at_window_end": 0.965418,
+              "mean_exc_rate_during_window_hz": 44.1963,
+              "wall_time_sec": 137.774
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7343,
+              "corr_with_others": {
+                "X": 0.4719,
+                "U": 0.5983,
+                "E": 0.6,
+                "0": 0.7042,
+                "1": 0.6564,
+                "2": 0.6431
+              },
+              "a_astro_mean_during_window": 0.897569,
+              "a_astro_at_window_start": 0.763213,
+              "a_astro_at_window_end": 0.967937,
+              "mean_exc_rate_during_window_hz": 47.7812,
+              "wall_time_sec": 136.835
+            }
+          ]
+        },
+        "0": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8586,
+              "corr_with_others": {
+                "X": 0.3924,
+                "U": 0.6447,
+                "E": 0.6005,
+                "A": 0.6635,
+                "1": 0.6448,
+                "2": 0.6326
+              },
+              "a_astro_mean_during_window": 0.914325,
+              "a_astro_at_window_start": 0.801849,
+              "a_astro_at_window_end": 0.973184,
+              "mean_exc_rate_during_window_hz": 52.248,
+              "wall_time_sec": 139.119
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8578,
+              "corr_with_others": {
+                "X": 0.3878,
+                "U": 0.6434,
+                "E": 0.6014,
+                "A": 0.6582,
+                "1": 0.6471,
+                "2": 0.6292
+              },
+              "a_astro_mean_during_window": 0.915577,
+              "a_astro_at_window_start": 0.80474,
+              "a_astro_at_window_end": 0.973577,
+              "mean_exc_rate_during_window_hz": 52.4248,
+              "wall_time_sec": 138.305
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8598,
+              "corr_with_others": {
+                "X": 0.3862,
+                "U": 0.6472,
+                "E": 0.6078,
+                "A": 0.6623,
+                "1": 0.6488,
+                "2": 0.633
+              },
+              "a_astro_mean_during_window": 0.911062,
+              "a_astro_at_window_start": 0.794314,
+              "a_astro_at_window_end": 0.972163,
+              "mean_exc_rate_during_window_hz": 51.3477,
+              "wall_time_sec": 389.457
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8313,
+              "corr_with_others": {
+                "X": 0.4089,
+                "U": 0.6213,
+                "E": 0.5925,
+                "A": 0.6473,
+                "1": 0.6484,
+                "2": 0.634
+              },
+              "a_astro_mean_during_window": 0.924311,
+              "a_astro_at_window_start": 0.824919,
+              "a_astro_at_window_end": 0.97631,
+              "mean_exc_rate_during_window_hz": 54.7744,
+              "wall_time_sec": 135.21
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8377,
+              "corr_with_others": {
+                "X": 0.4096,
+                "U": 0.6278,
+                "E": 0.6015,
+                "A": 0.6482,
+                "1": 0.6602,
+                "2": 0.6559
+              },
+              "a_astro_mean_during_window": 0.906915,
+              "a_astro_at_window_start": 0.784751,
+              "a_astro_at_window_end": 0.970864,
+              "mean_exc_rate_during_window_hz": 49.4258,
+              "wall_time_sec": 138.736
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8448,
+              "corr_with_others": {
+                "X": 0.4075,
+                "U": 0.6472,
+                "E": 0.6148,
+                "A": 0.6438,
+                "1": 0.6557,
+                "2": 0.6445
+              },
+              "a_astro_mean_during_window": 0.908131,
+              "a_astro_at_window_start": 0.787536,
+              "a_astro_at_window_end": 0.971245,
+              "mean_exc_rate_during_window_hz": 51.8516,
+              "wall_time_sec": 140.28
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8101,
+              "corr_with_others": {
+                "X": 0.4319,
+                "U": 0.63,
+                "E": 0.5832,
+                "A": 0.6554,
+                "1": 0.6891,
+                "2": 0.6763
+              },
+              "a_astro_mean_during_window": 0.903363,
+              "a_astro_at_window_start": 0.776558,
+              "a_astro_at_window_end": 0.969753,
+              "mean_exc_rate_during_window_hz": 47.8818,
+              "wall_time_sec": 141.374
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8137,
+              "corr_with_others": {
+                "X": 0.4231,
+                "U": 0.6189,
+                "E": 0.6173,
+                "A": 0.6593,
+                "1": 0.6513,
+                "2": 0.6657
+              },
+              "a_astro_mean_during_window": 0.929252,
+              "a_astro_at_window_start": 0.836344,
+              "a_astro_at_window_end": 0.977856,
+              "mean_exc_rate_during_window_hz": 58.5791,
+              "wall_time_sec": 136.755
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7908,
+              "corr_with_others": {
+                "X": 0.3885,
+                "U": 0.6027,
+                "E": 0.6165,
+                "A": 0.6535,
+                "1": 0.6551,
+                "2": 0.6399
+              },
+              "a_astro_mean_during_window": 0.92201,
+              "a_astro_at_window_start": 0.819604,
+              "a_astro_at_window_end": 0.975589,
+              "mean_exc_rate_during_window_hz": 55.0967,
+              "wall_time_sec": 135.456
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7897,
+              "corr_with_others": {
+                "X": 0.4517,
+                "U": 0.5774,
+                "E": 0.5653,
+                "A": 0.656,
+                "1": 0.6952,
+                "2": 0.6173
+              },
+              "a_astro_mean_during_window": 0.926998,
+              "a_astro_at_window_start": 0.831129,
+              "a_astro_at_window_end": 0.977151,
+              "mean_exc_rate_during_window_hz": 57.2793,
+              "wall_time_sec": 140.829
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7825,
+              "corr_with_others": {
+                "X": 0.4326,
+                "U": 0.6143,
+                "E": 0.6083,
+                "A": 0.6534,
+                "1": 0.646,
+                "2": 0.6617
+              },
+              "a_astro_mean_during_window": 0.934024,
+              "a_astro_at_window_start": 0.847382,
+              "a_astro_at_window_end": 0.979349,
+              "mean_exc_rate_during_window_hz": 62.3447,
+              "wall_time_sec": 136.344
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7783,
+              "corr_with_others": {
+                "X": 0.462,
+                "U": 0.6002,
+                "E": 0.6065,
+                "A": 0.668,
+                "1": 0.6708,
+                "2": 0.6295
+              },
+              "a_astro_mean_during_window": 0.918931,
+              "a_astro_at_window_start": 0.812482,
+              "a_astro_at_window_end": 0.974626,
+              "mean_exc_rate_during_window_hz": 53.4873,
+              "wall_time_sec": 135.308
+            }
+          ]
+        },
+        "1": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8377,
+              "corr_with_others": {
+                "X": 0.3973,
+                "U": 0.5173,
+                "E": 0.5929,
+                "A": 0.6148,
+                "0": 0.7125,
+                "2": 0.6497
+              },
+              "a_astro_mean_during_window": 0.817117,
+              "a_astro_at_window_start": 0.580963,
+              "a_astro_at_window_end": 0.942572,
+              "mean_exc_rate_during_window_hz": 37.2031,
+              "wall_time_sec": 136.725
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8364,
+              "corr_with_others": {
+                "X": 0.3958,
+                "U": 0.519,
+                "E": 0.5965,
+                "A": 0.6088,
+                "0": 0.7145,
+                "2": 0.6533
+              },
+              "a_astro_mean_during_window": 0.818409,
+              "a_astro_at_window_start": 0.583981,
+              "a_astro_at_window_end": 0.942975,
+              "mean_exc_rate_during_window_hz": 36.7852,
+              "wall_time_sec": 136.18
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8328,
+              "corr_with_others": {
+                "X": 0.4009,
+                "U": 0.512,
+                "E": 0.59,
+                "A": 0.612,
+                "0": 0.7064,
+                "2": 0.6484
+              },
+              "a_astro_mean_during_window": 0.83046,
+              "a_astro_at_window_start": 0.610606,
+              "a_astro_at_window_end": 0.946811,
+              "mean_exc_rate_during_window_hz": 37.1445,
+              "wall_time_sec": 137.032
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.797,
+              "corr_with_others": {
+                "X": 0.4239,
+                "U": 0.5044,
+                "E": 0.563,
+                "A": 0.5929,
+                "0": 0.6901,
+                "2": 0.6163
+              },
+              "a_astro_mean_during_window": 0.832039,
+              "a_astro_at_window_start": 0.614094,
+              "a_astro_at_window_end": 0.947314,
+              "mean_exc_rate_during_window_hz": 37.4326,
+              "wall_time_sec": 136.305
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7924,
+              "corr_with_others": {
+                "X": 0.4369,
+                "U": 0.5173,
+                "E": 0.5916,
+                "A": 0.6284,
+                "0": 0.7127,
+                "2": 0.652
+              },
+              "a_astro_mean_during_window": 0.83208,
+              "a_astro_at_window_start": 0.613731,
+              "a_astro_at_window_end": 0.947351,
+              "mean_exc_rate_during_window_hz": 37.2344,
+              "wall_time_sec": 136.849
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7688,
+              "corr_with_others": {
+                "X": 0.3925,
+                "U": 0.5576,
+                "E": 0.604,
+                "A": 0.653,
+                "0": 0.7221,
+                "2": 0.6731
+              },
+              "a_astro_mean_during_window": 0.876453,
+              "a_astro_at_window_start": 0.71478,
+              "a_astro_at_window_end": 0.961313,
+              "mean_exc_rate_during_window_hz": 42.4805,
+              "wall_time_sec": 136.218
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.738,
+              "corr_with_others": {
+                "X": 0.4267,
+                "U": 0.5708,
+                "E": 0.5901,
+                "A": 0.6284,
+                "0": 0.7443,
+                "2": 0.6798
+              },
+              "a_astro_mean_during_window": 0.897404,
+              "a_astro_at_window_start": 0.762823,
+              "a_astro_at_window_end": 0.967886,
+              "mean_exc_rate_during_window_hz": 47.7969,
+              "wall_time_sec": 137.834
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7351,
+              "corr_with_others": {
+                "X": 0.3227,
+                "U": 0.5594,
+                "E": 0.5464,
+                "A": 0.6156,
+                "0": 0.6963,
+                "2": 0.5658
+              },
+              "a_astro_mean_during_window": 0.67258,
+              "a_astro_at_window_start": 0.295905,
+              "a_astro_at_window_end": 0.894498,
+              "mean_exc_rate_during_window_hz": 29.2285,
+              "wall_time_sec": 137.644
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7197,
+              "corr_with_others": {
+                "X": 0.459,
+                "U": 0.5552,
+                "E": 0.5741,
+                "A": 0.6663,
+                "0": 0.7209,
+                "2": 0.6595
+              },
+              "a_astro_mean_during_window": 0.869735,
+              "a_astro_at_window_start": 0.699375,
+              "a_astro_at_window_end": 0.959206,
+              "mean_exc_rate_during_window_hz": 42.0752,
+              "wall_time_sec": 138.192
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7221,
+              "corr_with_others": {
+                "X": 0.4607,
+                "U": 0.5596,
+                "E": 0.6091,
+                "A": 0.6331,
+                "0": 0.7217,
+                "2": 0.6684
+              },
+              "a_astro_mean_during_window": 0.888143,
+              "a_astro_at_window_start": 0.741514,
+              "a_astro_at_window_end": 0.964985,
+              "mean_exc_rate_during_window_hz": 44.4219,
+              "wall_time_sec": 136.791
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.6949,
+              "corr_with_others": {
+                "X": 0.4747,
+                "U": 0.5801,
+                "E": 0.5455,
+                "A": 0.6336,
+                "0": 0.737,
+                "2": 0.6231
+              },
+              "a_astro_mean_during_window": 0.810837,
+              "a_astro_at_window_start": 0.566514,
+              "a_astro_at_window_end": 0.940605,
+              "mean_exc_rate_during_window_hz": 35.6982,
+              "wall_time_sec": 138.772
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7213,
+              "corr_with_others": {
+                "X": 0.3665,
+                "U": 0.5712,
+                "E": 0.6114,
+                "A": 0.6455,
+                "0": 0.7573,
+                "2": 0.67
+              },
+              "a_astro_mean_during_window": 0.889214,
+              "a_astro_at_window_start": 0.743995,
+              "a_astro_at_window_end": 0.96532,
+              "mean_exc_rate_during_window_hz": 44.5244,
+              "wall_time_sec": 138.036
+            }
+          ]
+        },
+        "2": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.832,
+              "corr_with_others": {
+                "X": 0.4061,
+                "U": 0.5754,
+                "E": 0.6395,
+                "A": 0.6391,
+                "0": 0.708,
+                "1": 0.6551
+              },
+              "a_astro_mean_during_window": 0.838212,
+              "a_astro_at_window_start": 0.627887,
+              "a_astro_at_window_end": 0.94927,
+              "mean_exc_rate_during_window_hz": 37.8359,
+              "wall_time_sec": 137.7
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8341,
+              "corr_with_others": {
+                "X": 0.4023,
+                "U": 0.5798,
+                "E": 0.6391,
+                "A": 0.6392,
+                "0": 0.7091,
+                "1": 0.6602
+              },
+              "a_astro_mean_during_window": 0.83322,
+              "a_astro_at_window_start": 0.616614,
+              "a_astro_at_window_end": 0.947694,
+              "mean_exc_rate_during_window_hz": 37.6299,
+              "wall_time_sec": 137.467
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8301,
+              "corr_with_others": {
+                "X": 0.4093,
+                "U": 0.5779,
+                "E": 0.6337,
+                "A": 0.6395,
+                "0": 0.7026,
+                "1": 0.6589
+              },
+              "a_astro_mean_during_window": 0.842583,
+              "a_astro_at_window_start": 0.637651,
+              "a_astro_at_window_end": 0.950656,
+              "mean_exc_rate_during_window_hz": 37.8066,
+              "wall_time_sec": 137.137
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7752,
+              "corr_with_others": {
+                "X": 0.4141,
+                "U": 0.6093,
+                "E": 0.6279,
+                "A": 0.6199,
+                "0": 0.7498,
+                "1": 0.6668
+              },
+              "a_astro_mean_during_window": 0.883502,
+              "a_astro_at_window_start": 0.730923,
+              "a_astro_at_window_end": 0.963526,
+              "mean_exc_rate_during_window_hz": 44.0098,
+              "wall_time_sec": 136.73
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8084,
+              "corr_with_others": {
+                "X": 0.421,
+                "U": 0.5827,
+                "E": 0.5935,
+                "A": 0.6347,
+                "0": 0.7084,
+                "1": 0.6311
+              },
+              "a_astro_mean_during_window": 0.803716,
+              "a_astro_at_window_start": 0.550106,
+              "a_astro_at_window_end": 0.938374,
+              "mean_exc_rate_during_window_hz": 34.5713,
+              "wall_time_sec": 137.935
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7859,
+              "corr_with_others": {
+                "X": 0.4573,
+                "U": 0.5822,
+                "E": 0.6227,
+                "A": 0.6005,
+                "0": 0.7211,
+                "1": 0.6328
+              },
+              "a_astro_mean_during_window": 0.825715,
+              "a_astro_at_window_start": 0.599665,
+              "a_astro_at_window_end": 0.945326,
+              "mean_exc_rate_during_window_hz": 37.4316,
+              "wall_time_sec": 136.476
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7402,
+              "corr_with_others": {
+                "X": 0.4437,
+                "U": 0.5489,
+                "E": 0.6134,
+                "A": 0.5809,
+                "0": 0.706,
+                "1": 0.6397
+              },
+              "a_astro_mean_during_window": 0.842655,
+              "a_astro_at_window_start": 0.638184,
+              "a_astro_at_window_end": 0.950659,
+              "mean_exc_rate_during_window_hz": 39.2021,
+              "wall_time_sec": 137.073
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7368,
+              "corr_with_others": {
+                "X": 0.4522,
+                "U": 0.5497,
+                "E": 0.608,
+                "A": 0.6515,
+                "0": 0.7234,
+                "1": 0.6667
+              },
+              "a_astro_mean_during_window": 0.900784,
+              "a_astro_at_window_start": 0.770617,
+              "a_astro_at_window_end": 0.968944,
+              "mean_exc_rate_during_window_hz": 47.6055,
+              "wall_time_sec": 142.424
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7583,
+              "corr_with_others": {
+                "X": 0.4604,
+                "U": 0.6062,
+                "E": 0.6265,
+                "A": 0.6669,
+                "0": 0.7346,
+                "1": 0.6507
+              },
+              "a_astro_mean_during_window": 0.833538,
+              "a_astro_at_window_start": 0.617195,
+              "a_astro_at_window_end": 0.947803,
+              "mean_exc_rate_during_window_hz": 38.8877,
+              "wall_time_sec": 137.667
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7032,
+              "corr_with_others": {
+                "X": 0.3876,
+                "U": 0.5706,
+                "E": 0.6333,
+                "A": 0.6091,
+                "0": 0.7424,
+                "1": 0.6977
+              },
+              "a_astro_mean_during_window": 0.886138,
+              "a_astro_at_window_start": 0.736931,
+              "a_astro_at_window_end": 0.964355,
+              "mean_exc_rate_during_window_hz": 44.9131,
+              "wall_time_sec": 136.678
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7019,
+              "corr_with_others": {
+                "X": 0.4484,
+                "U": 0.562,
+                "E": 0.5887,
+                "A": 0.6768,
+                "0": 0.7349,
+                "1": 0.5865
+              },
+              "a_astro_mean_during_window": 0.886888,
+              "a_astro_at_window_start": 0.738643,
+              "a_astro_at_window_end": 0.964591,
+              "mean_exc_rate_during_window_hz": 44.3252,
+              "wall_time_sec": 136.894
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7094,
+              "corr_with_others": {
+                "X": 0.4361,
+                "U": 0.6136,
+                "E": 0.6483,
+                "A": 0.6153,
+                "0": 0.7599,
+                "1": 0.6539
+              },
+              "a_astro_mean_during_window": 0.886583,
+              "a_astro_at_window_start": 0.737972,
+              "a_astro_at_window_end": 0.964493,
+              "mean_exc_rate_during_window_hz": 44.3164,
+              "wall_time_sec": 138.575
+            }
+          ]
+        }
+      },
+      "wall_time_sec": 13844.52,
+      "config": {
+        "cue_duration_ms": 10000,
+        "warmup_duration_ms": 2000,
+        "measurement_window_ms": [
+          6000,
+          10000
+        ],
+        "active_rate_hz": 95.0,
+        "inactive_rate_hz": 10.0,
+        "noise_levels": [
+          0.0,
+          0.1,
+          0.2,
+          0.3
+        ],
+        "n_reps_per_condition": 3,
+        "gamma": 2.0,
+        "stdp_enabled": false,
+        "pattern_names": [
+          "X",
+          "U",
+          "E",
+          "A",
+          "0",
+          "1",
+          "2"
+        ],
+        "seed": 42
+      }
+    },
+    "snn_baseline": {
+      "per_pattern": {
+        "X": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.9009,
+              "corr_with_others": {
+                "U": 0.5127,
+                "E": 0.4212,
+                "A": 0.4599,
+                "0": 0.4975,
+                "1": 0.4644,
+                "2": 0.4234
+              },
+              "a_astro_mean_during_window": 0.371484,
+              "a_astro_at_window_start": 0.135072,
+              "a_astro_at_window_end": 0.530896,
+              "mean_exc_rate_during_window_hz": 17.3027,
+              "wall_time_sec": 136.827
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.9013,
+              "corr_with_others": {
+                "U": 0.5186,
+                "E": 0.4365,
+                "A": 0.4815,
+                "0": 0.5132,
+                "1": 0.4815,
+                "2": 0.4341
+              },
+              "a_astro_mean_during_window": 0.36494,
+              "a_astro_at_window_start": 0.123469,
+              "a_astro_at_window_end": 0.538277,
+              "mean_exc_rate_during_window_hz": 17.6982,
+              "wall_time_sec": 137.601
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8982,
+              "corr_with_others": {
+                "U": 0.5004,
+                "E": 0.4184,
+                "A": 0.4526,
+                "0": 0.4904,
+                "1": 0.4737,
+                "2": 0.4226
+              },
+              "a_astro_mean_during_window": 0.327171,
+              "a_astro_at_window_start": 0.085212,
+              "a_astro_at_window_end": 0.502591,
+              "mean_exc_rate_during_window_hz": 17.4619,
+              "wall_time_sec": 137.29
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8157,
+              "corr_with_others": {
+                "U": 0.5732,
+                "E": 0.5309,
+                "A": 0.596,
+                "0": 0.6527,
+                "1": 0.6046,
+                "2": 0.5592
+              },
+              "a_astro_mean_during_window": 0.816843,
+              "a_astro_at_window_start": 0.580301,
+              "a_astro_at_window_end": 0.942488,
+              "mean_exc_rate_during_window_hz": 22.7314,
+              "wall_time_sec": 137.598
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.82,
+              "corr_with_others": {
+                "U": 0.5423,
+                "E": 0.4981,
+                "A": 0.5836,
+                "0": 0.6671,
+                "1": 0.5964,
+                "2": 0.523
+              },
+              "a_astro_mean_during_window": 0.802378,
+              "a_astro_at_window_start": 0.548115,
+              "a_astro_at_window_end": 0.937895,
+              "mean_exc_rate_during_window_hz": 22.2285,
+              "wall_time_sec": 139.17
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7758,
+              "corr_with_others": {
+                "U": 0.5629,
+                "E": 0.5169,
+                "A": 0.558,
+                "0": 0.6043,
+                "1": 0.5441,
+                "2": 0.508
+              },
+              "a_astro_mean_during_window": 0.645784,
+              "a_astro_at_window_start": 0.302233,
+              "a_astro_at_window_end": 0.87643,
+              "mean_exc_rate_during_window_hz": 19.5703,
+              "wall_time_sec": 138.704
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7107,
+              "corr_with_others": {
+                "U": 0.5705,
+                "E": 0.5624,
+                "A": 0.554,
+                "0": 0.6938,
+                "1": 0.5553,
+                "2": 0.5305
+              },
+              "a_astro_mean_during_window": 0.529964,
+              "a_astro_at_window_start": 0.162027,
+              "a_astro_at_window_end": 0.812033,
+              "mean_exc_rate_during_window_hz": 18.9414,
+              "wall_time_sec": 136.831
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7362,
+              "corr_with_others": {
+                "U": 0.5979,
+                "E": 0.5803,
+                "A": 0.6128,
+                "0": 0.6871,
+                "1": 0.5899,
+                "2": 0.5565
+              },
+              "a_astro_mean_during_window": 0.854015,
+              "a_astro_at_window_start": 0.663388,
+              "a_astro_at_window_end": 0.954269,
+              "mean_exc_rate_during_window_hz": 23.4463,
+              "wall_time_sec": 137.555
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7118,
+              "corr_with_others": {
+                "U": 0.5717,
+                "E": 0.4796,
+                "A": 0.6476,
+                "0": 0.6628,
+                "1": 0.5993,
+                "2": 0.5723
+              },
+              "a_astro_mean_during_window": 0.825425,
+              "a_astro_at_window_start": 0.598859,
+              "a_astro_at_window_end": 0.945243,
+              "mean_exc_rate_during_window_hz": 22.5029,
+              "wall_time_sec": 137.342
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.6609,
+              "corr_with_others": {
+                "U": 0.648,
+                "E": 0.6951,
+                "A": 0.6085,
+                "0": 0.7602,
+                "1": 0.65,
+                "2": 0.6892
+              },
+              "a_astro_mean_during_window": 0.898313,
+              "a_astro_at_window_start": 0.764945,
+              "a_astro_at_window_end": 0.968169,
+              "mean_exc_rate_during_window_hz": 27.5469,
+              "wall_time_sec": 137.013
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.6013,
+              "corr_with_others": {
+                "U": 0.6171,
+                "E": 0.5835,
+                "A": 0.5846,
+                "0": 0.7467,
+                "1": 0.7277,
+                "2": 0.6015
+              },
+              "a_astro_mean_during_window": 0.860996,
+              "a_astro_at_window_start": 0.679322,
+              "a_astro_at_window_end": 0.956464,
+              "mean_exc_rate_during_window_hz": 24.4707,
+              "wall_time_sec": 137.107
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.6799,
+              "corr_with_others": {
+                "U": 0.6591,
+                "E": 0.5881,
+                "A": 0.6721,
+                "0": 0.7148,
+                "1": 0.6613,
+                "2": 0.6624
+              },
+              "a_astro_mean_during_window": 0.880502,
+              "a_astro_at_window_start": 0.724033,
+              "a_astro_at_window_end": 0.962586,
+              "mean_exc_rate_during_window_hz": 25.8154,
+              "wall_time_sec": 138.675
+            }
+          ]
+        },
+        "U": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.9348,
+              "corr_with_others": {
+                "X": 0.486,
+                "E": 0.6685,
+                "A": 0.6057,
+                "0": 0.7427,
+                "1": 0.5069,
+                "2": 0.6047
+              },
+              "a_astro_mean_during_window": 0.684248,
+              "a_astro_at_window_start": 0.362792,
+              "a_astro_at_window_end": 0.881838,
+              "mean_exc_rate_during_window_hz": 19.583,
+              "wall_time_sec": 137.508
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.9301,
+              "corr_with_others": {
+                "X": 0.4882,
+                "E": 0.6794,
+                "A": 0.6021,
+                "0": 0.7433,
+                "1": 0.5002,
+                "2": 0.619
+              },
+              "a_astro_mean_during_window": 0.700203,
+              "a_astro_at_window_start": 0.377401,
+              "a_astro_at_window_end": 0.898609,
+              "mean_exc_rate_during_window_hz": 19.915,
+              "wall_time_sec": 138.108
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.9354,
+              "corr_with_others": {
+                "X": 0.4903,
+                "E": 0.6767,
+                "A": 0.6143,
+                "0": 0.7543,
+                "1": 0.5147,
+                "2": 0.617
+              },
+              "a_astro_mean_during_window": 0.671273,
+              "a_astro_at_window_start": 0.332118,
+              "a_astro_at_window_end": 0.88263,
+              "mean_exc_rate_during_window_hz": 19.8975,
+              "wall_time_sec": 137.135
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.834,
+              "corr_with_others": {
+                "X": 0.5552,
+                "E": 0.619,
+                "A": 0.6107,
+                "0": 0.8016,
+                "1": 0.5241,
+                "2": 0.5576
+              },
+              "a_astro_mean_during_window": 0.764513,
+              "a_astro_at_window_start": 0.47214,
+              "a_astro_at_window_end": 0.925418,
+              "mean_exc_rate_during_window_hz": 21.0791,
+              "wall_time_sec": 138.762
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8617,
+              "corr_with_others": {
+                "X": 0.5217,
+                "E": 0.6534,
+                "A": 0.611,
+                "0": 0.7442,
+                "1": 0.5188,
+                "2": 0.6464
+              },
+              "a_astro_mean_during_window": 0.776961,
+              "a_astro_at_window_start": 0.493505,
+              "a_astro_at_window_end": 0.929718,
+              "mean_exc_rate_during_window_hz": 21.6055,
+              "wall_time_sec": 137.888
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8662,
+              "corr_with_others": {
+                "X": 0.5474,
+                "E": 0.6714,
+                "A": 0.6338,
+                "0": 0.7602,
+                "1": 0.524,
+                "2": 0.6275
+              },
+              "a_astro_mean_during_window": 0.828553,
+              "a_astro_at_window_start": 0.606516,
+              "a_astro_at_window_end": 0.946197,
+              "mean_exc_rate_during_window_hz": 22.7793,
+              "wall_time_sec": 139.839
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8014,
+              "corr_with_others": {
+                "X": 0.5138,
+                "E": 0.6887,
+                "A": 0.7133,
+                "0": 0.7667,
+                "1": 0.6192,
+                "2": 0.7488
+              },
+              "a_astro_mean_during_window": 0.867901,
+              "a_astro_at_window_start": 0.695256,
+              "a_astro_at_window_end": 0.958626,
+              "mean_exc_rate_during_window_hz": 24.502,
+              "wall_time_sec": 143.707
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.799,
+              "corr_with_others": {
+                "X": 0.5183,
+                "E": 0.7508,
+                "A": 0.6803,
+                "0": 0.786,
+                "1": 0.6157,
+                "2": 0.718
+              },
+              "a_astro_mean_during_window": 0.887652,
+              "a_astro_at_window_start": 0.740418,
+              "a_astro_at_window_end": 0.964829,
+              "mean_exc_rate_during_window_hz": 26.6963,
+              "wall_time_sec": 136.478
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8178,
+              "corr_with_others": {
+                "X": 0.4338,
+                "E": 0.6679,
+                "A": 0.6898,
+                "0": 0.7725,
+                "1": 0.6571,
+                "2": 0.6449
+              },
+              "a_astro_mean_during_window": 0.839859,
+              "a_astro_at_window_start": 0.631799,
+              "a_astro_at_window_end": 0.949779,
+              "mean_exc_rate_during_window_hz": 23.8975,
+              "wall_time_sec": 136.292
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7462,
+              "corr_with_others": {
+                "X": 0.5567,
+                "E": 0.7111,
+                "A": 0.7153,
+                "0": 0.766,
+                "1": 0.6368,
+                "2": 0.7323
+              },
+              "a_astro_mean_during_window": 0.89377,
+              "a_astro_at_window_start": 0.754496,
+              "a_astro_at_window_end": 0.966746,
+              "mean_exc_rate_during_window_hz": 27.2969,
+              "wall_time_sec": 137.704
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7223,
+              "corr_with_others": {
+                "X": 0.5679,
+                "E": 0.7127,
+                "A": 0.6887,
+                "0": 0.765,
+                "1": 0.6582,
+                "2": 0.6761
+              },
+              "a_astro_mean_during_window": 0.877957,
+              "a_astro_at_window_start": 0.718203,
+              "a_astro_at_window_end": 0.961786,
+              "mean_exc_rate_during_window_hz": 25.9717,
+              "wall_time_sec": 136.99
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.743,
+              "corr_with_others": {
+                "X": 0.5047,
+                "E": 0.7222,
+                "A": 0.6452,
+                "0": 0.7792,
+                "1": 0.6293,
+                "2": 0.7273
+              },
+              "a_astro_mean_during_window": 0.889526,
+              "a_astro_at_window_start": 0.744725,
+              "a_astro_at_window_end": 0.965417,
+              "mean_exc_rate_during_window_hz": 25.9355,
+              "wall_time_sec": 137.42
+            }
+          ]
+        },
+        "E": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.9067,
+              "corr_with_others": {
+                "X": 0.453,
+                "U": 0.6596,
+                "A": 0.6342,
+                "0": 0.6894,
+                "1": 0.5975,
+                "2": 0.7205
+              },
+              "a_astro_mean_during_window": 0.791923,
+              "a_astro_at_window_start": 0.547368,
+              "a_astro_at_window_end": 0.933061,
+              "mean_exc_rate_during_window_hz": 22.1152,
+              "wall_time_sec": 137.929
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.9054,
+              "corr_with_others": {
+                "X": 0.4502,
+                "U": 0.6472,
+                "A": 0.6263,
+                "0": 0.6855,
+                "1": 0.5921,
+                "2": 0.7232
+              },
+              "a_astro_mean_during_window": 0.801614,
+              "a_astro_at_window_start": 0.567611,
+              "a_astro_at_window_end": 0.936278,
+              "mean_exc_rate_during_window_hz": 22.2148,
+              "wall_time_sec": 138.088
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.9092,
+              "corr_with_others": {
+                "X": 0.4565,
+                "U": 0.6527,
+                "A": 0.6261,
+                "0": 0.6822,
+                "1": 0.5934,
+                "2": 0.7237
+              },
+              "a_astro_mean_during_window": 0.797652,
+              "a_astro_at_window_start": 0.553597,
+              "a_astro_at_window_end": 0.93547,
+              "mean_exc_rate_during_window_hz": 22.2031,
+              "wall_time_sec": 136.674
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.846,
+              "corr_with_others": {
+                "X": 0.4535,
+                "U": 0.6322,
+                "A": 0.6519,
+                "0": 0.7402,
+                "1": 0.614,
+                "2": 0.716
+              },
+              "a_astro_mean_during_window": 0.835819,
+              "a_astro_at_window_start": 0.628399,
+              "a_astro_at_window_end": 0.94819,
+              "mean_exc_rate_during_window_hz": 23.7754,
+              "wall_time_sec": 138.777
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8167,
+              "corr_with_others": {
+                "X": 0.5177,
+                "U": 0.6741,
+                "A": 0.6655,
+                "0": 0.7403,
+                "1": 0.604,
+                "2": 0.7029
+              },
+              "a_astro_mean_during_window": 0.857643,
+              "a_astro_at_window_start": 0.673806,
+              "a_astro_at_window_end": 0.955294,
+              "mean_exc_rate_during_window_hz": 24.8496,
+              "wall_time_sec": 136.854
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.836,
+              "corr_with_others": {
+                "X": 0.4474,
+                "U": 0.6573,
+                "A": 0.6484,
+                "0": 0.6737,
+                "1": 0.6013,
+                "2": 0.755
+              },
+              "a_astro_mean_during_window": 0.832485,
+              "a_astro_at_window_start": 0.62031,
+              "a_astro_at_window_end": 0.947168,
+              "mean_exc_rate_during_window_hz": 23.2461,
+              "wall_time_sec": 138.426
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7884,
+              "corr_with_others": {
+                "X": 0.4889,
+                "U": 0.6613,
+                "A": 0.6214,
+                "0": 0.6562,
+                "1": 0.5303,
+                "2": 0.6708
+              },
+              "a_astro_mean_during_window": 0.794337,
+              "a_astro_at_window_start": 0.529965,
+              "a_astro_at_window_end": 0.935356,
+              "mean_exc_rate_during_window_hz": 21.4033,
+              "wall_time_sec": 137.004
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.784,
+              "corr_with_others": {
+                "X": 0.4679,
+                "U": 0.6529,
+                "A": 0.7112,
+                "0": 0.7371,
+                "1": 0.6623,
+                "2": 0.7269
+              },
+              "a_astro_mean_during_window": 0.892152,
+              "a_astro_at_window_start": 0.750745,
+              "a_astro_at_window_end": 0.96624,
+              "mean_exc_rate_during_window_hz": 27.2539,
+              "wall_time_sec": 137.323
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7962,
+              "corr_with_others": {
+                "X": 0.5809,
+                "U": 0.7265,
+                "A": 0.6555,
+                "0": 0.7771,
+                "1": 0.6023,
+                "2": 0.7297
+              },
+              "a_astro_mean_during_window": 0.875799,
+              "a_astro_at_window_start": 0.713205,
+              "a_astro_at_window_end": 0.961112,
+              "mean_exc_rate_during_window_hz": 25.4248,
+              "wall_time_sec": 136.919
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7285,
+              "corr_with_others": {
+                "X": 0.5497,
+                "U": 0.6337,
+                "A": 0.6859,
+                "0": 0.7596,
+                "1": 0.6498,
+                "2": 0.7545
+              },
+              "a_astro_mean_during_window": 0.899195,
+              "a_astro_at_window_start": 0.766985,
+              "a_astro_at_window_end": 0.968445,
+              "mean_exc_rate_during_window_hz": 28.7451,
+              "wall_time_sec": 137.192
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7686,
+              "corr_with_others": {
+                "X": 0.3777,
+                "U": 0.6206,
+                "A": 0.6983,
+                "0": 0.7853,
+                "1": 0.6875,
+                "2": 0.7496
+              },
+              "a_astro_mean_during_window": 0.891768,
+              "a_astro_at_window_start": 0.749906,
+              "a_astro_at_window_end": 0.966118,
+              "mean_exc_rate_during_window_hz": 27.1436,
+              "wall_time_sec": 136.851
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7264,
+              "corr_with_others": {
+                "X": 0.5041,
+                "U": 0.6619,
+                "A": 0.655,
+                "0": 0.785,
+                "1": 0.6176,
+                "2": 0.7762
+              },
+              "a_astro_mean_during_window": 0.895134,
+              "a_astro_at_window_start": 0.757625,
+              "a_astro_at_window_end": 0.967173,
+              "mean_exc_rate_during_window_hz": 27.3848,
+              "wall_time_sec": 137.063
+            }
+          ]
+        },
+        "A": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.9219,
+              "corr_with_others": {
+                "X": 0.4891,
+                "U": 0.6395,
+                "E": 0.5853,
+                "0": 0.7115,
+                "1": 0.6016,
+                "2": 0.6432
+              },
+              "a_astro_mean_during_window": 0.833088,
+              "a_astro_at_window_start": 0.616433,
+              "a_astro_at_window_end": 0.947646,
+              "mean_exc_rate_during_window_hz": 23.2939,
+              "wall_time_sec": 136.472
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.9218,
+              "corr_with_others": {
+                "X": 0.4884,
+                "U": 0.6361,
+                "E": 0.5724,
+                "0": 0.7009,
+                "1": 0.581,
+                "2": 0.6411
+              },
+              "a_astro_mean_during_window": 0.825421,
+              "a_astro_at_window_start": 0.598941,
+              "a_astro_at_window_end": 0.945236,
+              "mean_exc_rate_during_window_hz": 22.7236,
+              "wall_time_sec": 136.321
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.9208,
+              "corr_with_others": {
+                "X": 0.4782,
+                "U": 0.6371,
+                "E": 0.5877,
+                "0": 0.7052,
+                "1": 0.5975,
+                "2": 0.6531
+              },
+              "a_astro_mean_during_window": 0.83413,
+              "a_astro_at_window_start": 0.61862,
+              "a_astro_at_window_end": 0.947984,
+              "mean_exc_rate_during_window_hz": 23.002,
+              "wall_time_sec": 137.517
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8737,
+              "corr_with_others": {
+                "X": 0.4679,
+                "U": 0.6256,
+                "E": 0.6376,
+                "0": 0.7609,
+                "1": 0.6243,
+                "2": 0.679
+              },
+              "a_astro_mean_during_window": 0.885007,
+              "a_astro_at_window_start": 0.734327,
+              "a_astro_at_window_end": 0.964,
+              "mean_exc_rate_during_window_hz": 25.5439,
+              "wall_time_sec": 140.239
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8524,
+              "corr_with_others": {
+                "X": 0.4977,
+                "U": 0.6997,
+                "E": 0.6599,
+                "0": 0.7668,
+                "1": 0.6226,
+                "2": 0.7284
+              },
+              "a_astro_mean_during_window": 0.875362,
+              "a_astro_at_window_start": 0.712213,
+              "a_astro_at_window_end": 0.960974,
+              "mean_exc_rate_during_window_hz": 26.0117,
+              "wall_time_sec": 137.453
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8725,
+              "corr_with_others": {
+                "X": 0.5289,
+                "U": 0.6345,
+                "E": 0.5754,
+                "0": 0.7342,
+                "1": 0.6471,
+                "2": 0.7016
+              },
+              "a_astro_mean_during_window": 0.873942,
+              "a_astro_at_window_start": 0.708933,
+              "a_astro_at_window_end": 0.96053,
+              "mean_exc_rate_during_window_hz": 25.6553,
+              "wall_time_sec": 136.629
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8581,
+              "corr_with_others": {
+                "X": 0.4925,
+                "U": 0.6349,
+                "E": 0.5786,
+                "0": 0.7177,
+                "1": 0.5801,
+                "2": 0.6454
+              },
+              "a_astro_mean_during_window": 0.886388,
+              "a_astro_at_window_start": 0.737498,
+              "a_astro_at_window_end": 0.964434,
+              "mean_exc_rate_during_window_hz": 25.9082,
+              "wall_time_sec": 137.663
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7906,
+              "corr_with_others": {
+                "X": 0.5306,
+                "U": 0.5962,
+                "E": 0.6311,
+                "0": 0.7333,
+                "1": 0.6251,
+                "2": 0.6518
+              },
+              "a_astro_mean_during_window": 0.879971,
+              "a_astro_at_window_start": 0.722762,
+              "a_astro_at_window_end": 0.962421,
+              "mean_exc_rate_during_window_hz": 24.9707,
+              "wall_time_sec": 137.017
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7762,
+              "corr_with_others": {
+                "X": 0.5385,
+                "U": 0.6342,
+                "E": 0.6542,
+                "0": 0.7991,
+                "1": 0.643,
+                "2": 0.6352
+              },
+              "a_astro_mean_during_window": 0.895125,
+              "a_astro_at_window_start": 0.757598,
+              "a_astro_at_window_end": 0.967171,
+              "mean_exc_rate_during_window_hz": 27.4707,
+              "wall_time_sec": 136.755
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7347,
+              "corr_with_others": {
+                "X": 0.4838,
+                "U": 0.6565,
+                "E": 0.6424,
+                "0": 0.7886,
+                "1": 0.6239,
+                "2": 0.6283
+              },
+              "a_astro_mean_during_window": 0.836723,
+              "a_astro_at_window_start": 0.625874,
+              "a_astro_at_window_end": 0.948726,
+              "mean_exc_rate_during_window_hz": 22.6719,
+              "wall_time_sec": 137.832
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7689,
+              "corr_with_others": {
+                "X": 0.6399,
+                "U": 0.671,
+                "E": 0.6329,
+                "0": 0.7264,
+                "1": 0.6567,
+                "2": 0.6667
+              },
+              "a_astro_mean_during_window": 0.888801,
+              "a_astro_at_window_start": 0.743045,
+              "a_astro_at_window_end": 0.96519,
+              "mean_exc_rate_during_window_hz": 25.958,
+              "wall_time_sec": 136.918
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7958,
+              "corr_with_others": {
+                "X": 0.5675,
+                "U": 0.6862,
+                "E": 0.6748,
+                "0": 0.7359,
+                "1": 0.6863,
+                "2": 0.6774
+              },
+              "a_astro_mean_during_window": 0.8968,
+              "a_astro_at_window_start": 0.761451,
+              "a_astro_at_window_end": 0.967696,
+              "mean_exc_rate_during_window_hz": 28.0156,
+              "wall_time_sec": 135.161
+            }
+          ]
+        },
+        "0": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.9506,
+              "corr_with_others": {
+                "X": 0.4469,
+                "U": 0.7463,
+                "E": 0.6693,
+                "A": 0.6972,
+                "1": 0.667,
+                "2": 0.6614
+              },
+              "a_astro_mean_during_window": 0.913912,
+              "a_astro_at_window_start": 0.800898,
+              "a_astro_at_window_end": 0.973055,
+              "mean_exc_rate_during_window_hz": 30.5684,
+              "wall_time_sec": 135.864
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.9506,
+              "corr_with_others": {
+                "X": 0.4422,
+                "U": 0.7417,
+                "E": 0.6683,
+                "A": 0.6921,
+                "1": 0.6674,
+                "2": 0.6561
+              },
+              "a_astro_mean_during_window": 0.91533,
+              "a_astro_at_window_start": 0.804171,
+              "a_astro_at_window_end": 0.9735,
+              "mean_exc_rate_during_window_hz": 30.4844,
+              "wall_time_sec": 135.744
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.9505,
+              "corr_with_others": {
+                "X": 0.438,
+                "U": 0.7417,
+                "E": 0.6693,
+                "A": 0.6944,
+                "1": 0.6655,
+                "2": 0.6593
+              },
+              "a_astro_mean_during_window": 0.910589,
+              "a_astro_at_window_start": 0.793228,
+              "a_astro_at_window_end": 0.972015,
+              "mean_exc_rate_during_window_hz": 30.1025,
+              "wall_time_sec": 137.398
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.9286,
+              "corr_with_others": {
+                "X": 0.4828,
+                "U": 0.7243,
+                "E": 0.6695,
+                "A": 0.6906,
+                "1": 0.68,
+                "2": 0.6747
+              },
+              "a_astro_mean_during_window": 0.924073,
+              "a_astro_at_window_start": 0.824371,
+              "a_astro_at_window_end": 0.976236,
+              "mean_exc_rate_during_window_hz": 32.126,
+              "wall_time_sec": 137.716
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.9189,
+              "corr_with_others": {
+                "X": 0.4675,
+                "U": 0.7162,
+                "E": 0.6667,
+                "A": 0.6699,
+                "1": 0.683,
+                "2": 0.6913
+              },
+              "a_astro_mean_during_window": 0.905907,
+              "a_astro_at_window_start": 0.782442,
+              "a_astro_at_window_end": 0.970548,
+              "mean_exc_rate_during_window_hz": 28.9062,
+              "wall_time_sec": 136.418
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.9252,
+              "corr_with_others": {
+                "X": 0.4651,
+                "U": 0.7396,
+                "E": 0.6799,
+                "A": 0.6639,
+                "1": 0.6783,
+                "2": 0.6714
+              },
+              "a_astro_mean_during_window": 0.907975,
+              "a_astro_at_window_start": 0.787178,
+              "a_astro_at_window_end": 0.971197,
+              "mean_exc_rate_during_window_hz": 30.4707,
+              "wall_time_sec": 136.038
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8742,
+              "corr_with_others": {
+                "X": 0.4978,
+                "U": 0.7161,
+                "E": 0.6419,
+                "A": 0.6759,
+                "1": 0.7126,
+                "2": 0.7121
+              },
+              "a_astro_mean_during_window": 0.902711,
+              "a_astro_at_window_start": 0.775061,
+              "a_astro_at_window_end": 0.969548,
+              "mean_exc_rate_during_window_hz": 28.0664,
+              "wall_time_sec": 137.766
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8955,
+              "corr_with_others": {
+                "X": 0.5009,
+                "U": 0.7122,
+                "E": 0.6938,
+                "A": 0.6959,
+                "1": 0.6764,
+                "2": 0.7108
+              },
+              "a_astro_mean_during_window": 0.92919,
+              "a_astro_at_window_start": 0.836202,
+              "a_astro_at_window_end": 0.977837,
+              "mean_exc_rate_during_window_hz": 34.6758,
+              "wall_time_sec": 136.428
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8835,
+              "corr_with_others": {
+                "X": 0.4571,
+                "U": 0.7065,
+                "E": 0.7084,
+                "A": 0.7029,
+                "1": 0.6941,
+                "2": 0.6896
+              },
+              "a_astro_mean_during_window": 0.921727,
+              "a_astro_at_window_start": 0.818952,
+              "a_astro_at_window_end": 0.975501,
+              "mean_exc_rate_during_window_hz": 32.3125,
+              "wall_time_sec": 138.771
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8699,
+              "corr_with_others": {
+                "X": 0.5389,
+                "U": 0.6578,
+                "E": 0.6315,
+                "A": 0.7,
+                "1": 0.7374,
+                "2": 0.6528
+              },
+              "a_astro_mean_during_window": 0.92689,
+              "a_astro_at_window_start": 0.830879,
+              "a_astro_at_window_end": 0.977117,
+              "mean_exc_rate_during_window_hz": 33.999,
+              "wall_time_sec": 137.031
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8677,
+              "corr_with_others": {
+                "X": 0.5202,
+                "U": 0.7115,
+                "E": 0.688,
+                "A": 0.6962,
+                "1": 0.6826,
+                "2": 0.7146
+              },
+              "a_astro_mean_during_window": 0.933967,
+              "a_astro_at_window_start": 0.84725,
+              "a_astro_at_window_end": 0.979331,
+              "mean_exc_rate_during_window_hz": 37.6465,
+              "wall_time_sec": 137.908
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8485,
+              "corr_with_others": {
+                "X": 0.5443,
+                "U": 0.6892,
+                "E": 0.6823,
+                "A": 0.71,
+                "1": 0.7039,
+                "2": 0.6612
+              },
+              "a_astro_mean_during_window": 0.918717,
+              "a_astro_at_window_start": 0.811989,
+              "a_astro_at_window_end": 0.974559,
+              "mean_exc_rate_during_window_hz": 31.4863,
+              "wall_time_sec": 136.271
+            }
+          ]
+        },
+        "1": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.9249,
+              "corr_with_others": {
+                "X": 0.4409,
+                "U": 0.5348,
+                "E": 0.6341,
+                "A": 0.6161,
+                "0": 0.7136,
+                "2": 0.6702
+              },
+              "a_astro_mean_during_window": 0.80147,
+              "a_astro_at_window_start": 0.560765,
+              "a_astro_at_window_end": 0.936781,
+              "mean_exc_rate_during_window_hz": 22.4893,
+              "wall_time_sec": 138.298
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.9212,
+              "corr_with_others": {
+                "X": 0.4351,
+                "U": 0.5406,
+                "E": 0.6351,
+                "A": 0.6076,
+                "0": 0.72,
+                "2": 0.6684
+              },
+              "a_astro_mean_during_window": 0.803409,
+              "a_astro_at_window_start": 0.5615,
+              "a_astro_at_window_end": 0.937612,
+              "mean_exc_rate_during_window_hz": 22.4414,
+              "wall_time_sec": 136.24
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.9197,
+              "corr_with_others": {
+                "X": 0.4447,
+                "U": 0.5373,
+                "E": 0.629,
+                "A": 0.6142,
+                "0": 0.7084,
+                "2": 0.6658
+              },
+              "a_astro_mean_during_window": 0.818301,
+              "a_astro_at_window_start": 0.589958,
+              "a_astro_at_window_end": 0.942598,
+              "mean_exc_rate_during_window_hz": 22.5566,
+              "wall_time_sec": 140.235
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8731,
+              "corr_with_others": {
+                "X": 0.4798,
+                "U": 0.5278,
+                "E": 0.5941,
+                "A": 0.5878,
+                "0": 0.6842,
+                "2": 0.6212
+              },
+              "a_astro_mean_during_window": 0.820715,
+              "a_astro_at_window_start": 0.591857,
+              "a_astro_at_window_end": 0.943555,
+              "mean_exc_rate_during_window_hz": 22.5996,
+              "wall_time_sec": 137.607
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8698,
+              "corr_with_others": {
+                "X": 0.5037,
+                "U": 0.5443,
+                "E": 0.6369,
+                "A": 0.638,
+                "0": 0.7232,
+                "2": 0.6738
+              },
+              "a_astro_mean_during_window": 0.827896,
+              "a_astro_at_window_start": 0.604728,
+              "a_astro_at_window_end": 0.946006,
+              "mean_exc_rate_during_window_hz": 22.6211,
+              "wall_time_sec": 136.953
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8496,
+              "corr_with_others": {
+                "X": 0.4566,
+                "U": 0.6167,
+                "E": 0.6697,
+                "A": 0.6821,
+                "0": 0.7592,
+                "2": 0.7181
+              },
+              "a_astro_mean_during_window": 0.873976,
+              "a_astro_at_window_start": 0.709235,
+              "a_astro_at_window_end": 0.960528,
+              "mean_exc_rate_during_window_hz": 25.1475,
+              "wall_time_sec": 136.428
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8072,
+              "corr_with_others": {
+                "X": 0.5074,
+                "U": 0.6535,
+                "E": 0.6667,
+                "A": 0.6653,
+                "0": 0.8084,
+                "2": 0.7429
+              },
+              "a_astro_mean_during_window": 0.897085,
+              "a_astro_at_window_start": 0.762089,
+              "a_astro_at_window_end": 0.967786,
+              "mean_exc_rate_during_window_hz": 27.9658,
+              "wall_time_sec": 137.513
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7644,
+              "corr_with_others": {
+                "X": 0.3311,
+                "U": 0.5563,
+                "E": 0.5599,
+                "A": 0.6019,
+                "0": 0.6693,
+                "2": 0.5579
+              },
+              "a_astro_mean_during_window": 0.631214,
+              "a_astro_at_window_start": 0.27934,
+              "a_astro_at_window_end": 0.838758,
+              "mean_exc_rate_during_window_hz": 19.1641,
+              "wall_time_sec": 138.497
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7653,
+              "corr_with_others": {
+                "X": 0.5412,
+                "U": 0.6061,
+                "E": 0.6259,
+                "A": 0.7019,
+                "0": 0.7423,
+                "2": 0.688
+              },
+              "a_astro_mean_during_window": 0.866277,
+              "a_astro_at_window_start": 0.691732,
+              "a_astro_at_window_end": 0.958105,
+              "mean_exc_rate_during_window_hz": 24.9131,
+              "wall_time_sec": 144.386
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7805,
+              "corr_with_others": {
+                "X": 0.5497,
+                "U": 0.6315,
+                "E": 0.6893,
+                "A": 0.6677,
+                "0": 0.7689,
+                "2": 0.7231
+              },
+              "a_astro_mean_during_window": 0.887884,
+              "a_astro_at_window_start": 0.74092,
+              "a_astro_at_window_end": 0.964904,
+              "mean_exc_rate_during_window_hz": 25.9922,
+              "wall_time_sec": 145.924
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7141,
+              "corr_with_others": {
+                "X": 0.5535,
+                "U": 0.6231,
+                "E": 0.5627,
+                "A": 0.6491,
+                "0": 0.7455,
+                "2": 0.6207
+              },
+              "a_astro_mean_during_window": 0.799886,
+              "a_astro_at_window_start": 0.544588,
+              "a_astro_at_window_end": 0.936993,
+              "mean_exc_rate_during_window_hz": 21.999,
+              "wall_time_sec": 144.51
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7672,
+              "corr_with_others": {
+                "X": 0.4135,
+                "U": 0.6401,
+                "E": 0.6828,
+                "A": 0.6726,
+                "0": 0.8072,
+                "2": 0.7132
+              },
+              "a_astro_mean_during_window": 0.888633,
+              "a_astro_at_window_start": 0.742664,
+              "a_astro_at_window_end": 0.965137,
+              "mean_exc_rate_during_window_hz": 26.1094,
+              "wall_time_sec": 143.633
+            }
+          ]
+        },
+        "2": {
+          "noise_0.00": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.9191,
+              "corr_with_others": {
+                "X": 0.4462,
+                "U": 0.615,
+                "E": 0.69,
+                "A": 0.6455,
+                "0": 0.7061,
+                "1": 0.6547
+              },
+              "a_astro_mean_during_window": 0.829718,
+              "a_astro_at_window_start": 0.61108,
+              "a_astro_at_window_end": 0.946459,
+              "mean_exc_rate_during_window_hz": 22.9629,
+              "wall_time_sec": 144.589
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.9173,
+              "corr_with_others": {
+                "X": 0.4407,
+                "U": 0.6197,
+                "E": 0.697,
+                "A": 0.6427,
+                "0": 0.7083,
+                "1": 0.6701
+              },
+              "a_astro_mean_during_window": 0.823427,
+              "a_astro_at_window_start": 0.59699,
+              "a_astro_at_window_end": 0.944466,
+              "mean_exc_rate_during_window_hz": 22.7129,
+              "wall_time_sec": 144.661
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.9222,
+              "corr_with_others": {
+                "X": 0.4458,
+                "U": 0.614,
+                "E": 0.6916,
+                "A": 0.6462,
+                "0": 0.7015,
+                "1": 0.664
+              },
+              "a_astro_mean_during_window": 0.836669,
+              "a_astro_at_window_start": 0.625082,
+              "a_astro_at_window_end": 0.948746,
+              "mean_exc_rate_during_window_hz": 23.0195,
+              "wall_time_sec": 144.918
+            }
+          ],
+          "noise_0.10": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.8548,
+              "corr_with_others": {
+                "X": 0.4634,
+                "U": 0.6715,
+                "E": 0.6947,
+                "A": 0.6245,
+                "0": 0.7779,
+                "1": 0.6852
+              },
+              "a_astro_mean_during_window": 0.88101,
+              "a_astro_at_window_start": 0.725302,
+              "a_astro_at_window_end": 0.962739,
+              "mean_exc_rate_during_window_hz": 25.6963,
+              "wall_time_sec": 145.467
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.865,
+              "corr_with_others": {
+                "X": 0.4523,
+                "U": 0.6063,
+                "E": 0.6195,
+                "A": 0.6172,
+                "0": 0.6881,
+                "1": 0.616
+              },
+              "a_astro_mean_during_window": 0.7992,
+              "a_astro_at_window_start": 0.540731,
+              "a_astro_at_window_end": 0.936903,
+              "mean_exc_rate_during_window_hz": 21.4326,
+              "wall_time_sec": 144.589
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.8404,
+              "corr_with_others": {
+                "X": 0.5012,
+                "U": 0.6132,
+                "E": 0.658,
+                "A": 0.5899,
+                "0": 0.7196,
+                "1": 0.6219
+              },
+              "a_astro_mean_during_window": 0.819337,
+              "a_astro_at_window_start": 0.586334,
+              "a_astro_at_window_end": 0.943253,
+              "mean_exc_rate_during_window_hz": 22.7627,
+              "wall_time_sec": 139.349
+            }
+          ],
+          "noise_0.20": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.799,
+              "corr_with_others": {
+                "X": 0.4944,
+                "U": 0.5905,
+                "E": 0.6693,
+                "A": 0.5659,
+                "0": 0.7181,
+                "1": 0.6461
+              },
+              "a_astro_mean_during_window": 0.829582,
+              "a_astro_at_window_start": 0.614793,
+              "a_astro_at_window_end": 0.946195,
+              "mean_exc_rate_during_window_hz": 23.5547,
+              "wall_time_sec": 144.113
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.8045,
+              "corr_with_others": {
+                "X": 0.5345,
+                "U": 0.6128,
+                "E": 0.6811,
+                "A": 0.6805,
+                "0": 0.7631,
+                "1": 0.6939
+              },
+              "a_astro_mean_during_window": 0.900285,
+              "a_astro_at_window_start": 0.769474,
+              "a_astro_at_window_end": 0.968788,
+              "mean_exc_rate_during_window_hz": 27.8408,
+              "wall_time_sec": 145.394
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7901,
+              "corr_with_others": {
+                "X": 0.5082,
+                "U": 0.649,
+                "E": 0.651,
+                "A": 0.6627,
+                "0": 0.7284,
+                "1": 0.6238
+              },
+              "a_astro_mean_during_window": 0.828562,
+              "a_astro_at_window_start": 0.606365,
+              "a_astro_at_window_end": 0.946209,
+              "mean_exc_rate_during_window_hz": 23.543,
+              "wall_time_sec": 144.95
+            }
+          ],
+          "noise_0.30": [
+            {
+              "rep": 0,
+              "corr_with_target": 0.7593,
+              "corr_with_others": {
+                "X": 0.4401,
+                "U": 0.6384,
+                "E": 0.7122,
+                "A": 0.6292,
+                "0": 0.7896,
+                "1": 0.7481
+              },
+              "a_astro_mean_during_window": 0.885722,
+              "a_astro_at_window_start": 0.73598,
+              "a_astro_at_window_end": 0.964224,
+              "mean_exc_rate_during_window_hz": 26.2139,
+              "wall_time_sec": 144.182
+            },
+            {
+              "rep": 1,
+              "corr_with_target": 0.7585,
+              "corr_with_others": {
+                "X": 0.5203,
+                "U": 0.6261,
+                "E": 0.6533,
+                "A": 0.7118,
+                "0": 0.7741,
+                "1": 0.5798
+              },
+              "a_astro_mean_during_window": 0.886267,
+              "a_astro_at_window_start": 0.737221,
+              "a_astro_at_window_end": 0.964396,
+              "mean_exc_rate_during_window_hz": 26.1494,
+              "wall_time_sec": 144.922
+            },
+            {
+              "rep": 2,
+              "corr_with_target": 0.7611,
+              "corr_with_others": {
+                "X": 0.4896,
+                "U": 0.688,
+                "E": 0.7273,
+                "A": 0.6323,
+                "0": 0.8061,
+                "1": 0.6675
+              },
+              "a_astro_mean_during_window": 0.88491,
+              "a_astro_at_window_start": 0.734173,
+              "a_astro_at_window_end": 0.963966,
+              "mean_exc_rate_during_window_hz": 26.248,
+              "wall_time_sec": 147.328
+            }
+          ]
+        }
+      },
+      "wall_time_sec": 13707.94,
+      "config": {
+        "cue_duration_ms": 10000,
+        "warmup_duration_ms": 2000,
+        "measurement_window_ms": [
+          6000,
+          10000
+        ],
+        "active_rate_hz": 95.0,
+        "inactive_rate_hz": 10.0,
+        "noise_levels": [
+          0.0,
+          0.1,
+          0.2,
+          0.3
+        ],
+        "n_reps_per_condition": 3,
+        "gamma": 0.0,
+        "stdp_enabled": false,
+        "pattern_names": [
+          "X",
+          "U",
+          "E",
+          "A",
+          "0",
+          "1",
+          "2"
+        ],
+        "seed": 42
+      }
+    },
+    "aggregated": {
+      "by_noise": {
+        "noise_0.00": {
+          "acm": {
+            "diag": 0.8375,
+            "off": 0.5889,
+            "separability": 0.2486,
+            "n_diag_samples": 21,
+            "n_off_samples": 126
+          },
+          "snn": {
+            "diag": 0.922,
+            "off": 0.597,
+            "separability": 0.3251,
+            "n_diag_samples": 21,
+            "n_off_samples": 126
+          },
+          "delta_separability": -0.0765
+        },
+        "noise_0.10": {
+          "acm": {
+            "diag": 0.7705,
+            "off": 0.6016,
+            "separability": 0.1689,
+            "n_diag_samples": 21,
+            "n_off_samples": 126
+          },
+          "snn": {
+            "diag": 0.857,
+            "off": 0.6229,
+            "separability": 0.234,
+            "n_diag_samples": 21,
+            "n_off_samples": 126
+          },
+          "delta_separability": -0.0651
+        },
+        "noise_0.20": {
+          "acm": {
+            "diag": 0.7222,
+            "off": 0.6058,
+            "separability": 0.1163,
+            "n_diag_samples": 21,
+            "n_off_samples": 126
+          },
+          "snn": {
+            "diag": 0.7978,
+            "off": 0.6365,
+            "separability": 0.1613,
+            "n_diag_samples": 21,
+            "n_off_samples": 126
+          },
+          "delta_separability": -0.045
+        },
+        "noise_0.30": {
+          "acm": {
+            "diag": 0.6801,
+            "off": 0.6154,
+            "separability": 0.0646,
+            "n_diag_samples": 21,
+            "n_off_samples": 126
+          },
+          "snn": {
+            "diag": 0.7525,
+            "off": 0.6614,
+            "separability": 0.0912,
+            "n_diag_samples": 21,
+            "n_off_samples": 126
+          },
+          "delta_separability": -0.0266
+        }
+      },
+      "noise_levels": [
+        0.0,
+        0.1,
+        0.2,
+        0.3
+      ],
+      "delta_separability": [
+        -0.0765,
+        -0.0651,
+        -0.045,
+        -0.0266
+      ],
+      "separability_acm": [
+        0.2486,
+        0.1689,
+        0.1163,
+        0.0646
+      ],
+      "separability_snn": [
+        0.3251,
+        0.234,
+        0.1613,
+        0.0912
+      ]
+    },
+    "robustness": {
+      "noise_levels": [
+        0.0,
+        0.1,
+        0.2,
+        0.3
+      ],
+      "corr_acm_mean": [
+        0.8375,
+        0.7705,
+        0.7222,
+        0.6801
+      ],
+      "corr_acm_std": [
+        0.0195,
+        0.0415,
+        0.0513,
+        0.0702
+      ],
+      "corr_snn_mean": [
+        0.922,
+        0.857,
+        0.7978,
+        0.7525
+      ],
+      "corr_snn_std": [
+        0.0155,
+        0.0362,
+        0.0482,
+        0.0619
+      ],
+      "delta_corr_at_each_noise": [
+        -0.0845,
+        -0.0865,
+        -0.0757,
+        -0.0725
+      ]
+    },
+    "wall_time_sec_total": 27552.46
   }
 }
