@@ -11,6 +11,7 @@ CLI:
 """
 from __future__ import annotations
 
+import argparse
 import copy
 import json
 import sys
@@ -36,6 +37,9 @@ RESULTS_DIR = REPO_ROOT / "results" / "etap_8_impl"
 JSON_PATH = RESULTS_DIR / "etap_8_impl.json"
 
 CP_VALUES = [0.20, 0.30, 0.40, 0.50]
+# Дефолты = R5-база (Pilot Revive aggressive_combo). Переопределяются
+# через CLI для поиска граничных значений (PATCH 15.05.2026:
+# 2 повтора — w_mean=3/active=150 и w_mean=4/active=95).
 ACTIVE_RATE = 150.0
 INPUT_W_MEAN = 4.0
 INACTIVE_RATE = 10.0
@@ -219,7 +223,16 @@ def _run_one(cp: float) -> dict[str, Any]:
 
 
 def main() -> int:
-    print("[mini] starting mini-sweep cp (4 points, aggressive params)...",
+    global ACTIVE_RATE, INPUT_W_MEAN
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--active-rate", type=float, default=ACTIVE_RATE)
+    parser.add_argument("--input-w-mean", type=float, default=INPUT_W_MEAN)
+    args = parser.parse_args()
+    ACTIVE_RATE = args.active_rate
+    INPUT_W_MEAN = args.input_w_mean
+    tag = f"w{INPUT_W_MEAN:g}_a{ACTIVE_RATE:g}"
+
+    print(f"[mini] starting mini-sweep cp (4 points, {tag})...",
           file=sys.stderr)
     runs: dict[str, Any] = {}
     for cp in CP_VALUES:
@@ -245,9 +258,10 @@ def main() -> int:
         sweet_cp = None
         rec = "no_sweet_spot_found"
 
+    json_key = "mini_sweep_cp" if tag == "w4_a150" else f"mini_sweep_cp_{tag}"
     data = json.loads(JSON_PATH.read_text(encoding="utf-8")) \
         if JSON_PATH.exists() else {}
-    data["mini_sweep_cp"] = {
+    data[json_key] = {
         "config": {
             "cp_values": CP_VALUES, "active_rate": ACTIVE_RATE,
             "input_w_mean": INPUT_W_MEAN, "pattern": PATTERN,
@@ -265,16 +279,17 @@ def main() -> int:
     JSON_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2),
                          encoding="utf-8")
 
-    _make_plots(runs)
+    _make_plots(runs, tag)
 
-    print(f"[mini] summary: n_active={n_active_per_cp}, "
+    print(f"[mini] summary [{tag}]: n_active={n_active_per_cp}, "
           f"sweet_cp={sweet_cp}, rec={rec}", file=sys.stderr)
     return 0
 
 
-def _make_plots(runs: dict[str, Any]) -> None:
+def _make_plots(runs: dict[str, Any], tag: str = "w4_a150") -> None:
     cps = CP_VALUES
     n_astro = 16
+    sfx = "" if tag == "w4_a150" else f"_{tag}"
 
     # plot_1: per-domain bar charts (4×3 grid).
     fig, axes = plt.subplots(4, 3, figsize=(16, 14))
@@ -299,7 +314,7 @@ def _make_plots(runs: dict[str, Any]) -> None:
     fig.suptitle("Mini-sweep — per-domain bars (rows=cp, cols=metric)",
                  fontsize=13)
     fig.tight_layout()
-    fig.savefig(RESULTS_DIR / "plot_1_per_domain_heatmaps.png", dpi=120)
+    fig.savefig(RESULTS_DIR / f"plot_1_per_domain_heatmaps{sfx}.png", dpi=120)
     plt.close(fig)
 
     # plot_2: cp summary.
@@ -341,7 +356,7 @@ def _make_plots(runs: dict[str, Any]) -> None:
 
     fig.suptitle("Mini-sweep — cp summary", fontsize=13)
     fig.tight_layout()
-    fig.savefig(RESULTS_DIR / "plot_2_cp_summary.png", dpi=120)
+    fig.savefig(RESULTS_DIR / f"plot_2_cp_summary{sfx}.png", dpi=120)
     plt.close(fig)
 
     # plot_3: time series.
@@ -368,7 +383,7 @@ def _make_plots(runs: dict[str, Any]) -> None:
     ax_ex.set_xlabel("t, sec"); ax_ex.legend(fontsize=8); ax_ex.grid(alpha=0.3)
     fig.suptitle("Mini-sweep — time series (4 cp)", fontsize=13)
     fig.tight_layout()
-    fig.savefig(RESULTS_DIR / "plot_3_time_series.png", dpi=120)
+    fig.savefig(RESULTS_DIR / f"plot_3_time_series{sfx}.png", dpi=120)
     plt.close(fig)
 
     # plot_4: spatial layout 4×4 grid for each cp.
@@ -395,7 +410,7 @@ def _make_plots(runs: dict[str, Any]) -> None:
     fig.suptitle("Mini-sweep — a_astro spatial layout (4×4 domain grid)",
                  fontsize=13)
     fig.tight_layout()
-    fig.savefig(RESULTS_DIR / "plot_4_domain_spatial_layout.png", dpi=120)
+    fig.savefig(RESULTS_DIR / f"plot_4_domain_spatial_layout{sfx}.png", dpi=120)
     plt.close(fig)
 
 
