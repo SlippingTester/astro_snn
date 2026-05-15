@@ -9728,5 +9728,143 @@
         "a_astro_active_threshold": 0.1
       }
     }
+  },
+  "B5_sanity": {
+    "cp_0.10": {
+      "input_conn_prob": 0.1,
+      "mean_exc_rate_hz": 0.0,
+      "mean_inh_rate_hz": 0.0,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.05,
+      "viable": false,
+      "reason": "too_silent"
+    },
+    "cp_0.15": {
+      "input_conn_prob": 0.15,
+      "mean_exc_rate_hz": 0.0,
+      "mean_inh_rate_hz": 0.0,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.05,
+      "viable": false,
+      "reason": "too_silent"
+    },
+    "cp_0.20": {
+      "input_conn_prob": 0.2,
+      "mean_exc_rate_hz": 0.0,
+      "mean_inh_rate_hz": 0.0,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.050087,
+      "viable": false,
+      "reason": "too_silent"
+    },
+    "cp_0.25": {
+      "input_conn_prob": 0.25,
+      "mean_exc_rate_hz": 0.0039,
+      "mean_inh_rate_hz": 0.0,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.051364,
+      "viable": false,
+      "reason": "too_silent"
+    },
+    "cp_0.30": {
+      "input_conn_prob": 0.3,
+      "mean_exc_rate_hz": 0.0801,
+      "mean_inh_rate_hz": 0.0,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.056685,
+      "viable": false,
+      "reason": "too_silent"
+    },
+    "cp_0.35": {
+      "input_conn_prob": 0.35,
+      "mean_exc_rate_hz": 0.3633,
+      "mean_inh_rate_hz": 0.0,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.068114,
+      "viable": false,
+      "reason": "too_silent"
+    },
+    "cp_0.40": {
+      "input_conn_prob": 0.4,
+      "mean_exc_rate_hz": 0.9648,
+      "mean_inh_rate_hz": 0.0,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.082786,
+      "viable": false,
+      "reason": "too_silent"
+    },
+    "cp_0.45": {
+      "input_conn_prob": 0.45,
+      "mean_exc_rate_hz": 2.541,
+      "mean_inh_rate_hz": 0.0078,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.106342,
+      "viable": false,
+      "reason": "too_silent"
+    },
+    "cp_0.50": {
+      "input_conn_prob": 0.5,
+      "mean_exc_rate_hz": 5.7832,
+      "mean_inh_rate_hz": 1.1953,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.156611,
+      "viable": false,
+      "reason": "astrocytes_inactive"
+    },
+    "cp_0.55": {
+      "input_conn_prob": 0.55,
+      "mean_exc_rate_hz": 8.5176,
+      "mean_inh_rate_hz": 4.6562,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.189154,
+      "viable": false,
+      "reason": "astrocytes_inactive"
+    },
+    "cp_0.60": {
+      "input_conn_prob": 0.6,
+      "mean_exc_rate_hz": 11.125,
+      "mean_inh_rate_hz": 7.5781,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.208365,
+      "viable": false,
+      "reason": "astrocytes_inactive"
+    },
+    "cp_0.65": {
+      "input_conn_prob": 0.65,
+      "mean_exc_rate_hz": 12.8398,
+      "mean_inh_rate_hz": 12.7266,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.228031,
+      "viable": false,
+      "reason": "astrocytes_inactive"
+    },
+    "cp_0.70": {
+      "input_conn_prob": 0.7,
+      "mean_exc_rate_hz": 14.2754,
+      "mean_inh_rate_hz": 17.2188,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.250493,
+      "viable": false,
+      "reason": "astrocytes_inactive"
+    },
+    "cp_0.75": {
+      "input_conn_prob": 0.75,
+      "mean_exc_rate_hz": 15.9062,
+      "mean_inh_rate_hz": 20.9297,
+      "a_astro_mean": 0.0,
+      "ca_max": 0.273183,
+      "viable": false,
+      "reason": "astrocytes_inactive"
+    },
+    "cp_0.80": {
+      "input_conn_prob": 0.8,
+      "mean_exc_rate_hz": 17.4473,
+      "mean_inh_rate_hz": 25.1172,
+      "a_astro_mean": 0.001055,
+      "ca_max": 0.289598,
+      "viable": false,
+      "reason": "astrocytes_inactive"
+    },
+    "viable_cp_list": []
   }
 }
