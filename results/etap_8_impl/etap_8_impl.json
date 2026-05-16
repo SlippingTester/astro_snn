@@ -18941,5 +18941,315 @@
         "reps": 3
       }
     }
+  },
+  "mini_b3v4": {
+    "config": {
+      "w": 3.8,
+      "cp": 0.25,
+      "rate": 110.0,
+      "patterns": [
+        "X",
+        "A",
+        "0"
+      ],
+      "reps": 2
+    },
+    "pre_pretrain": {
+      "X": {
+        "n_active": 0,
+        "mean_exc": 10.716,
+        "corr_astro_exc": 0.6223,
+        "a_astro_per_domain": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.00398,
+          0.0
+        ]
+      },
+      "A": {
+        "n_active": 7,
+        "mean_exc": 18.022,
+        "corr_astro_exc": 0.8991,
+        "a_astro_per_domain": [
+          0.71435,
+          0.04439,
+          0.54888,
+          0.00443,
+          2e-05,
+          0.0,
+          0.06035,
+          0.24145,
+          0.0,
+          0.0,
+          0.0338,
+          0.0,
+          0.51796,
+          0.52482,
+          0.47443,
+          0.0
+        ]
+      },
+      "0": {
+        "n_active": 16,
+        "mean_exc": 33.173,
+        "corr_astro_exc": 0.9315,
+        "a_astro_per_domain": [
+          0.82353,
+          0.78253,
+          0.84466,
+          0.87152,
+          0.85005,
+          0.7198,
+          0.79229,
+          0.79843,
+          0.67189,
+          0.51043,
+          0.51568,
+          0.39108,
+          0.8475,
+          0.8944,
+          0.82258,
+          0.7435
+        ]
+      }
+    },
+    "pretrain": {
+      "delta_w_mean": 0.00050498,
+      "delta_w_std": 0.00405651,
+      "w_base_mean_before": 0.499786,
+      "w_base_mean_after": 0.500291,
+      "fraction_high_after": 0.051,
+      "mean_exc_during_pretrain": 11.8608,
+      "wall_time_sec": 1390.9,
+      "imprint_stats": {
+        "X": {
+          "mean_hz": 11.3021,
+          "max_hz": 46.6667,
+          "sparsity_above_1hz": 0.6445
+        },
+        "A": {
+          "mean_hz": 15.6771,
+          "max_hz": 53.3333,
+          "sparsity_above_1hz": 0.7617
+        },
+        "0": {
+          "mean_hz": 20.6771,
+          "max_hz": 60.0,
+          "sparsity_above_1hz": 0.8828
+        }
+      }
+    },
+    "post_pretrain": {
+      "X": {
+        "n_active": 0,
+        "mean_exc": 10.703,
+        "corr_astro_exc": 0.6228
+      },
+      "A": {
+        "n_active": 7,
+        "mean_exc": 18.03,
+        "corr_astro_exc": 0.8988
+      },
+      "0": {
+        "n_active": 16,
+        "mean_exc": 33.163,
+        "corr_astro_exc": 0.9305
+      },
+      "drift_analysis": {
+        "X_n_active_pre": 0,
+        "A_n_active_pre": 7,
+        "0_n_active_pre": 16,
+        "X_n_active_post": 0,
+        "A_n_active_post": 7,
+        "0_n_active_post": 16,
+        "point_stayed_in_sweet": false
+      }
+    },
+    "delta_sep_test": {
+      "acm_snn": {
+        "X": [
+          {
+            "rep": 0,
+            "corr_target": 0.9446,
+            "corr_others": {
+              "A": 0.3299,
+              "0": 0.3481
+            },
+            "n_active": 0,
+            "a_astro_mean": 0.00024
+          },
+          {
+            "rep": 1,
+            "corr_target": 0.9389,
+            "corr_others": {
+              "A": 0.3167,
+              "0": 0.3458
+            },
+            "n_active": 0,
+            "a_astro_mean": 0.0
+          }
+        ],
+        "A": [
+          {
+            "rep": 0,
+            "corr_target": 0.9329,
+            "corr_others": {
+              "X": 0.3114,
+              "0": 0.5272
+            },
+            "n_active": 7,
+            "a_astro_mean": 0.1934
+          },
+          {
+            "rep": 1,
+            "corr_target": 0.9386,
+            "corr_others": {
+              "X": 0.2924,
+              "0": 0.5225
+            },
+            "n_active": 9,
+            "a_astro_mean": 0.24724
+          }
+        ],
+        "0": [
+          {
+            "rep": 0,
+            "corr_target": 0.9016,
+            "corr_others": {
+              "X": 0.3286,
+              "A": 0.4862
+            },
+            "n_active": 16,
+            "a_astro_mean": 0.74204
+          },
+          {
+            "rep": 1,
+            "corr_target": 0.9052,
+            "corr_others": {
+              "X": 0.3197,
+              "A": 0.4795
+            },
+            "n_active": 16,
+            "a_astro_mean": 0.75814
+          }
+        ]
+      },
+      "snn_baseline": {
+        "X": [
+          {
+            "rep": 0,
+            "corr_target": 0.9447,
+            "corr_others": {
+              "A": 0.33,
+              "0": 0.3481
+            },
+            "n_active": 0,
+            "a_astro_mean": 0.00024
+          },
+          {
+            "rep": 1,
+            "corr_target": 0.9389,
+            "corr_others": {
+              "A": 0.3167,
+              "0": 0.3458
+            },
+            "n_active": 0,
+            "a_astro_mean": 0.0
+          }
+        ],
+        "A": [
+          {
+            "rep": 0,
+            "corr_target": 0.9385,
+            "corr_others": {
+              "X": 0.3069,
+              "0": 0.5168
+            },
+            "n_active": 6,
+            "a_astro_mean": 0.17623
+          },
+          {
+            "rep": 1,
+            "corr_target": 0.9454,
+            "corr_others": {
+              "X": 0.2862,
+              "0": 0.5134
+            },
+            "n_active": 6,
+            "a_astro_mean": 0.21203
+          }
+        ],
+        "0": [
+          {
+            "rep": 0,
+            "corr_target": 0.9463,
+            "corr_others": {
+              "X": 0.3348,
+              "A": 0.4901
+            },
+            "n_active": 14,
+            "a_astro_mean": 0.64806
+          },
+          {
+            "rep": 1,
+            "corr_target": 0.9482,
+            "corr_others": {
+              "X": 0.3245,
+              "A": 0.4828
+            },
+            "n_active": 15,
+            "a_astro_mean": 0.66721
+          }
+        ]
+      },
+      "aggregate": {
+        "sep_acm": 0.543,
+        "sep_snn": 0.5607,
+        "delta_sep": -0.0177,
+        "sep_acm_per_pattern": {
+          "X": 0.6066,
+          "A": 0.5224,
+          "0": 0.4999
+        },
+        "sep_snn_per_pattern": {
+          "X": 0.6066,
+          "A": 0.5361,
+          "0": 0.5392
+        },
+        "delta_sep_per_pattern": {
+          "X": -0.0,
+          "A": -0.0138,
+          "0": -0.0393
+        }
+      }
+    },
+    "verdict": {
+      "best_point": {
+        "w": 3.8,
+        "cp": 0.25,
+        "rate": 110.0
+      },
+      "point_stayed_in_sweet_after_pretrain": false,
+      "delta_sep": -0.0177,
+      "delta_sep_per_pattern": {
+        "X": -0.0,
+        "A": -0.0138,
+        "0": -0.0393
+      },
+      "result": "neutral",
+      "summary": "neutral_no_effect"
+    }
   }
 }
