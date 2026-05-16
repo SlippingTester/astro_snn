@@ -169,36 +169,6 @@ class ACMSNNNetwork(nn.Module):
             mask_inh = (torch.rand(n_input, n_inh) < cp).float()
             self.syn_input_inh.mask.copy_(mask_inh)
 
-        # Этап 8: топографический вход (изолированный режим через флаг).
-        # Активируется ТОЛЬКО при cfg["_input_topology"] == "topographic".
-        # Без флага — путь не исполняется, canonical pathway бит-в-бит.
-        # Применяется ПОСЛЕДНИМ — авторитетен над random/conn_prob масками.
-        #   exc 1:4 — пиксель (pi,pj) → 2×2 блок exc в решётке 16×16
-        #   inh 1:1 — пиксель (pi,pj) → один inh в решётке 8×8 (identity)
-        # Геометрия согласована для n_input=64, n_exc=256, n_inh=64.
-        if cfg.get("_input_topology") == "topographic":
-            if n_input != 64 or n_exc != 256 or n_inh != 64:
-                raise ValueError(
-                    f"topographic input requires n_input=64, n_exc=256, "
-                    f"n_inh=64; got {n_input}/{n_exc}/{n_inh}")
-            # exc 1:4
-            mask_exc = torch.zeros(n_input, n_exc)
-            for pi in range(8):
-                for pj in range(8):
-                    inp = pi * 8 + pj
-                    for a in (0, 1):
-                        for b in (0, 1):
-                            e = (2 * pi + a) * 16 + (2 * pj + b)
-                            mask_exc[inp, e] = 1.0
-            self.syn_input_exc.mask.copy_(mask_exc)
-            self.syn_input_exc.w_base.mul_(mask_exc)
-            self.syn_input_exc.w_eff.mul_(mask_exc)
-            # inh 1:1 (identity 64×64)
-            mask_inh = torch.eye(n_input, n_inh)
-            self.syn_input_inh.mask.copy_(mask_inh)
-            self.syn_input_inh.w_base.mul_(mask_inh)
-            self.syn_input_inh.w_eff.mul_(mask_inh)
-
         # --- Астроциты ---
         astro_cfg = get_nested(cfg, "astrocytes", default={})
         domain_size = get_nested(cfg, "architecture", "astrocyte_domain_size", default=4)
