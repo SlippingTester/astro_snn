@@ -19349,6 +19349,24 @@
       "chosen_amp": null,
       "in_range_found": false,
       "geometry_note": "domain_map линейный arange//16 (НЕ 4×4 блок R.0); expected_active_domains по фактическому domain_map."
+    },
+    "phase0a_extra_16_18": {
+      "a_16": {
+        "amp": 16,
+        "mean_exc": 13.918,
+        "mean_inh": 23.957,
+        "n_active": 0,
+        "ca_max": 0.27955,
+        "a_astro_mean": 0.0
+      },
+      "a_18": {
+        "amp": 18,
+        "mean_exc": 16.408,
+        "mean_inh": 27.129,
+        "n_active": 4,
+        "ca_max": 0.32072,
+        "a_astro_mean": 0.03545
+      }
     }
   }
 }
