@@ -67,6 +67,7 @@ class AstrocyteLayer(nn.Module):
         tau_rise_ms: float = 500.0,
         tau_decay_ms: float = 2000.0,
         gap_form: str = "linear_denom",
+        domain_layout: str = "linear",
     ) -> None:
         super().__init__()
         # Этап 6: валидация функциональной формы gap junction gating.
@@ -96,6 +97,7 @@ class AstrocyteLayer(nn.Module):
         self.use_mgluR = use_mgluR
         self.tau_rise_ms = tau_rise_ms
         self.tau_decay_ms = tau_decay_ms
+        self.domain_layout = domain_layout
 
         # Количество астроцитов: ceil(n_excitatory / domain_size²)
         neurons_per_domain = domain_size * domain_size
@@ -132,9 +134,32 @@ class AstrocyteLayer(nn.Module):
             )
             self.register_buffer("domain_weights", domain_weights)
         else:
-            # Без перекрытия — как раньше, через domain_map
-            domain_map = torch.arange(n_excitatory) // neurons_per_domain
-            domain_map = torch.clamp(domain_map, max=self.n_astrocytes - 1)
+            # Без перекрытия — domain_map.
+            # Этап 8 (PATCH block2d): domain_layout="block2d" режет exc
+            # на 2D-квадраты 4×4 решётки 16×16, согласованные с adj
+            # (которая уже 2D). Default "linear" — БИТ-В-БИТ старое
+            # (arange//16). Устраняет конфаунд 1D-домены / 2D-вход.
+            if self.domain_layout == "block2d":
+                side = int(round(n_excitatory ** 0.5))      # 16 для 256
+                dside = int(round(self.n_astrocytes ** 0.5))  # 4 для 16
+                if side * side != n_excitatory or \
+                        dside * dside != self.n_astrocytes:
+                    raise ValueError(
+                        f"block2d requires square n_exc/n_astro; "
+                        f"got n_exc={n_excitatory}, "
+                        f"n_astro={self.n_astrocytes}")
+                block = side // dside                        # 4
+                domain_map = torch.empty(n_excitatory, dtype=torch.long)
+                for idx in range(n_excitatory):
+                    ei, ej = idx // side, idx % side
+                    di, dj = ei // block, ej // block
+                    domain_map[idx] = di * dside + dj
+                domain_map = torch.clamp(
+                    domain_map, max=self.n_astrocytes - 1)
+            else:  # "linear" — БИТ-В-БИТ старое
+                domain_map = torch.arange(n_excitatory) // neurons_per_domain
+                domain_map = torch.clamp(
+                    domain_map, max=self.n_astrocytes - 1)
             self.register_buffer("domain_map", domain_map)
 
         # Матрица соседства для gap junctions (4-связность в 2D сетке)
