@@ -176,3 +176,36 @@ def test_full_regression():
                 f"{net}.{key}: expected={v_exp}, actual={v_act}, "
                 f"diff={diff}, rel={rel}"
             )
+
+
+@pytest.mark.regression_block2d
+@pytest.mark.slow
+def test_full_regression_block2d():
+    """Регрессия для domain_layout=block2d (Этап 8 PATCH block2d).
+
+    Сверяет canonical-прогон в block2d-режиме с
+    baseline_metrics_block2d.json. Linear-эталон
+    (baseline_metrics.json) НЕ затрагивается. Запуск:
+    `pytest tests/test_smoke.py -m regression_block2d`.
+    """
+    b2d_json = ROOT / "baseline_metrics_block2d.json"
+    assert b2d_json.exists(), (
+        f"{b2d_json} missing — сначала "
+        "python -m experiments.snan.gen_block2d_baseline"
+    )
+    expected = json.loads(b2d_json.read_text(encoding="utf-8"))["metrics"]
+
+    from experiments.snan.gen_block2d_baseline import run_canonical_layout
+
+    actual = run_canonical_layout("block2d", seed=42)
+
+    TOLERANCE = 1e-6
+    for net in ("acm_snn", "snn_baseline"):
+        for key, v_exp in expected[net].items():
+            v_act = actual[net][key]
+            diff = abs(v_act - v_exp)
+            rel = diff / max(abs(v_exp), 1e-12)
+            assert diff < TOLERANCE or rel < TOLERANCE, (
+                f"block2d {net}.{key}: expected={v_exp}, "
+                f"actual={v_act}, diff={diff}, rel={rel}"
+            )

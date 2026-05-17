@@ -19421,5 +19421,125 @@
       "geometry_note": "domain_map линейный arange//16 (НЕ 4×4 блок R.0); expected_active_domains по фактическому domain_map.",
       "status": "fail_no_spatial_match"
     }
+  },
+  "block2d": {
+    "baseline_snapshot": {
+      "linear_vs_block2d": {
+        "acm_snn": {
+          "e_rate_hz": {
+            "linear": 21.029492,
+            "block2d": 21.134668,
+            "abs_diff": 0.105176,
+            "rel_diff": 0.005
+          },
+          "i_rate_hz": {
+            "linear": 28.322656,
+            "block2d": 28.488672,
+            "abs_diff": 0.166016,
+            "rel_diff": 0.0059
+          },
+          "ca_max": {
+            "linear": 0.572098,
+            "block2d": 0.57458,
+            "abs_diff": 0.002482,
+            "rel_diff": 0.0043
+          },
+          "ca_mean_steady": {
+            "linear": 0.563099,
+            "block2d": 0.565041,
+            "abs_diff": 0.001942,
+            "rel_diff": 0.0034
+          },
+          "w_eff_min": {
+            "linear": 0.500119,
+            "block2d": 0.500119,
+            "abs_diff": 0.0,
+            "rel_diff": 0.0
+          },
+          "w_eff_max": {
+            "linear": 1.500083,
+            "block2d": 1.500102,
+            "abs_diff": 1.8e-05,
+            "rel_diff": 0.0
+          },
+          "w_eff_amplitude": {
+            "linear": 0.999964,
+            "block2d": 0.999982,
+            "abs_diff": 1.8e-05,
+            "rel_diff": 0.0
+          },
+          "w_base_mean": {
+            "linear": 0.500321,
+            "block2d": 0.500352,
+            "abs_diff": 3e-05,
+            "rel_diff": 0.0001
+          },
+          "w_base_std": {
+            "linear": 0.101342,
+            "block2d": 0.101308,
+            "abs_diff": -3.3e-05,
+            "rel_diff": -0.0003
+          }
+        },
+        "snn_baseline": {
+          "e_rate_hz": {
+            "linear": 13.397949,
+            "block2d": 13.397949,
+            "abs_diff": 0.0,
+            "rel_diff": 0.0
+          },
+          "i_rate_hz": {
+            "linear": 18.533984,
+            "block2d": 18.533984,
+            "abs_diff": 0.0,
+            "rel_diff": 0.0
+          },
+          "ca_max": {
+            "linear": 0.343392,
+            "block2d": 0.343392,
+            "abs_diff": -0.0,
+            "rel_diff": -0.0
+          },
+          "ca_mean_steady": {
+            "linear": 0.337453,
+            "block2d": 0.337452,
+            "abs_diff": -0.0,
+            "rel_diff": -0.0
+          },
+          "w_eff_min": {
+            "linear": 0.500119,
+            "block2d": 0.500119,
+            "abs_diff": 0.0,
+            "rel_diff": 0.0
+          },
+          "w_eff_max": {
+            "linear": 0.500205,
+            "block2d": 0.500205,
+            "abs_diff": 0.0,
+            "rel_diff": 0.0
+          },
+          "w_eff_amplitude": {
+            "linear": 8.6e-05,
+            "block2d": 8.6e-05,
+            "abs_diff": 0.0,
+            "rel_diff": 0.0
+          },
+          "w_base_mean": {
+            "linear": 0.500216,
+            "block2d": 0.500216,
+            "abs_diff": 0.0,
+            "rel_diff": 0.0
+          },
+          "w_base_std": {
+            "linear": 0.100776,
+            "block2d": 0.100776,
+            "abs_diff": 0.0,
+            "rel_diff": 0.0
+          }
+        }
+      },
+      "block2d_wall_sec": 1287.289,
+      "saved": "baseline_metrics_block2d.json"
+    }
   }
 }
