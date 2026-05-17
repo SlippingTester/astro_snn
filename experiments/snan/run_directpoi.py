@@ -65,12 +65,19 @@ GEOMETRY_NOTE = ("domain_map линейный arange//16 (НЕ 4×4 блок R.0
                  "expected_active_domains по фактическому domain_map.")
 
 
+# PATCH block2d: domain_layout прокидывается через модульную глобаль
+# (устанавливается в main из --domain-layout). default linear =
+# прежнее поведение direct injection.
+DOMAIN_LAYOUT = "linear"
+
+
 def _make_net(amp: float):
     from network.acm_snn import ACMSNNNetwork
     from utils.config import load_config
     cfg = copy.deepcopy(load_config(REPO_ROOT / "configs" / "baseline.yaml"))
     cfg["_input_mode"] = "direct_poisson"
     cfg["_direct_poisson_amp"] = float(amp)
+    cfg["_domain_layout"] = DOMAIN_LAYOUT
     torch.manual_seed(SEED)
     return ACMSNNNetwork(config=cfg)
 
@@ -227,7 +234,8 @@ def phase0b(amp: float) -> int:
         "jaccard_obs_exp": round(jac, 4),
         "geometry_note": GEOMETRY_NOTE, "status": st,
     }
-    d = _load(); d.setdefault("directpoi", {})["phase0b_sanity"] = block
+    k = "phase0b_sanity" + ("_block2d" if DOMAIN_LAYOUT=="block2d" else "")
+    d = _load(); d.setdefault("directpoi", {})[k] = block
     _save(d)
     fig, axes = plt.subplots(1, 3, figsize=(15, 5))
     m = r["a_pd"].reshape(4, 4)
@@ -295,7 +303,8 @@ def phase1(amp: float) -> int:
              "all_patterns_alive": all_alive,
              "patterns_distinct": distinct,
              "geometry_note": GEOMETRY_NOTE, "status": st}
-    d = _load(); d.setdefault("directpoi", {})["phase1_spatial"] = block
+    k = "phase1_spatial" + ("_block2d" if DOMAIN_LAYOUT=="block2d" else "")
+    d = _load(); d.setdefault("directpoi", {})[k] = block
     _save(d)
     fig, axes = plt.subplots(3, 2, figsize=(11, 13))
     for ri, p in enumerate(PATTERNS_V):
@@ -419,7 +428,8 @@ def phase2(amp: float) -> int:
             "chosen_amp": amp, "summary": summ,
         },
     }
-    d = _load(); d.setdefault("directpoi", {})["phase2"] = block
+    k = "phase2" + ("_block2d" if DOMAIN_LAYOUT=="block2d" else "")
+    d = _load(); d.setdefault("directpoi", {})[k] = block
     _save(d)
     fig, ax = plt.subplots(1, 1, figsize=(9, 5))
     x = np.arange(3); wd = 0.35
@@ -472,11 +482,15 @@ def phase2(amp: float) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    global DOMAIN_LAYOUT
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--phase", required=True,
                    choices=["phase0a", "phase0b", "phase1", "phase2"])
     p.add_argument("--amp", type=float, default=8.0)
+    p.add_argument("--domain-layout", choices=["linear", "block2d"],
+                   default="linear")
     a = p.parse_args(argv)
+    DOMAIN_LAYOUT = a.domain_layout
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     if a.phase == "phase0a":
         return phase0a()
