@@ -169,6 +169,39 @@ class ACMSNNNetwork(nn.Module):
             mask_inh = (torch.rand(n_input, n_inh) < cp).float()
             self.syn_input_inh.mask.copy_(mask_inh)
 
+        # Этап 8: direct Poisson injection (PATCH_direct_poisson, изолир.
+        # флагом). Без флага self._direct_poisson=False → step() идёт
+        # бит-в-бит старым путём (input-синапсы). При флаге input-синапсы
+        # НЕ используются, Poisson-событие пикселя даёт прямой скачок ΔV=a
+        # 4 topographic exc + 1 topographic inh. Геометрия как
+        # PATCH_topographic (exc 1:4, inh 1:1).
+        self._direct_poisson = (cfg.get("_input_mode") == "direct_poisson")
+        if self._direct_poisson:
+            if n_input != 64 or n_exc != 256 or n_inh != 64:
+                raise ValueError(
+                    f"direct_poisson requires 64/256/64; "
+                    f"got {n_input}/{n_exc}/{n_inh}")
+            self._dp_amp = float(cfg.get("_direct_poisson_amp", 8.0))
+            # exc 1:4 topographic mask
+            dp_me = torch.zeros(n_input, n_exc)
+            for pi in range(8):
+                for pj in range(8):
+                    inp = pi * 8 + pj
+                    for a in (0, 1):
+                        for b in (0, 1):
+                            dp_me[inp, (2 * pi + a) * 16 + (2 * pj + b)] = 1.0
+            self.register_buffer("_dp_mask_exc", dp_me)
+            self.register_buffer("_dp_mask_inh", torch.eye(n_input, n_inh))
+            # ΔV=a за шаг ⇒ вклад i_inject: a = (dt/τ_m)·R·i ⇒
+            # i = a·τ_m/(dt·R). coef = τ_m/(dt·R), умножается на a и
+            # на бинарный счётчик событий-источников нейрона.
+            ex_tau = exc_params.get("tau_m", 20.0)
+            ex_r = exc_params.get("r_membrane", 1.0)
+            in_tau = inh_params.get("tau_m", 10.0)
+            in_r = inh_params.get("r_membrane", 1.0)
+            self._dp_coef_exc = self._dp_amp * ex_tau / (dt * ex_r)
+            self._dp_coef_inh = self._dp_amp * in_tau / (dt * in_r)
+
         # --- Астроциты ---
         astro_cfg = get_nested(cfg, "astrocytes", default={})
         domain_size = get_nested(cfg, "architecture", "astrocyte_domain_size", default=4)
@@ -358,20 +391,37 @@ class ACMSNNNetwork(nn.Module):
         self._step_counter += 1
 
         # === 1. Собираем токи для возбуждающих нейронов ===
-        i_exc = (
-                self.syn_input_exc.forward(input_spikes)  # от входа
-                + self.syn_exc_exc.forward(self.exc_spikes_prev)  # рекуррентные E→E
-                - self.syn_inh_exc.forward(self.inh_spikes_prev)  # тормозные I→E (минус!)
-        )
+        if self._direct_poisson:
+            # input-синапсы НЕ используются: прямая инъекция в мембрану.
+            # input_spikes (n_input,) Poisson-события @ topo-маска →
+            # бинарный счётчик источников на нейрон × i_inject-коэф.
+            inj_exc = (input_spikes @ self._dp_mask_exc) * self._dp_coef_exc
+            inj_inh = (input_spikes @ self._dp_mask_inh) * self._dp_coef_inh
+            i_exc = (
+                    inj_exc
+                    + self.syn_exc_exc.forward(self.exc_spikes_prev)
+                    - self.syn_inh_exc.forward(self.inh_spikes_prev)
+            )
+            exc_spikes = self.exc_neurons.forward(i_exc)
+            i_inh = (
+                    self.syn_exc_inh.forward(exc_spikes)
+                    + inj_inh
+            )
+        else:
+            i_exc = (
+                    self.syn_input_exc.forward(input_spikes)  # от входа
+                    + self.syn_exc_exc.forward(self.exc_spikes_prev)  # рекуррентные E→E
+                    - self.syn_inh_exc.forward(self.inh_spikes_prev)  # тормозные I→E (минус!)
+            )
 
-        # === 2. Обновляем возбуждающие нейроны ===
-        exc_spikes = self.exc_neurons.forward(i_exc)
+            # === 2. Обновляем возбуждающие нейроны ===
+            exc_spikes = self.exc_neurons.forward(i_exc)
 
-        # === 3. Собираем токи для тормозных нейронов ===
-        i_inh = (
-                self.syn_exc_inh.forward(exc_spikes)
-                + self.syn_input_inh.forward(input_spikes)  # feedforward inhibition
-        )
+            # === 3. Собираем токи для тормозных нейронов ===
+            i_inh = (
+                    self.syn_exc_inh.forward(exc_spikes)
+                    + self.syn_input_inh.forward(input_spikes)  # feedforward inhibition
+            )
 
         # === 4. Обновляем тормозные нейроны ===
         inh_spikes = self.inh_neurons.forward(i_inh)
