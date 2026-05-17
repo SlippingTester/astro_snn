@@ -19625,6 +19625,170 @@
       "patterns_distinct": true,
       "geometry_note": "domain_map линейный arange//16 (НЕ 4×4 блок R.0); expected_active_domains по фактическому domain_map.",
       "status": "pass"
+    },
+    "phase2_block2d": {
+      "chosen_amp": 18.0,
+      "pretrain": {
+        "delta_w_mean": 9.212e-05,
+        "mean_exc_during_pretrain": 16.3207,
+        "wall_time_sec": 1690.3
+      },
+      "post_pretrain_drift": {
+        "X_pre": 8,
+        "A_pre": 10,
+        "0_pre": 12,
+        "X_post": 8,
+        "A_post": 10,
+        "0_post": 12
+      },
+      "delta_sep_test": {
+        "sep_acm": 1.0193,
+        "sep_snn": 1.02,
+        "delta_sep": -0.0007,
+        "delta_sep_per_pattern": {
+          "X": 0.0068,
+          "A": -0.0018,
+          "0": -0.0069
+        },
+        "raw": {
+          "acm_snn": {
+            "X": [
+              {
+                "rep": 0,
+                "corr_target": 0.9273,
+                "corr_others": {
+                  "A": -0.0598,
+                  "0": -0.2151
+                },
+                "n_active": 8
+              },
+              {
+                "rep": 1,
+                "corr_target": 0.9314,
+                "corr_others": {
+                  "A": -0.0576,
+                  "0": -0.2298
+                },
+                "n_active": 8
+              }
+            ],
+            "A": [
+              {
+                "rep": 0,
+                "corr_target": 0.9444,
+                "corr_others": {
+                  "X": -0.0806,
+                  "0": 0.0757
+                },
+                "n_active": 10
+              },
+              {
+                "rep": 1,
+                "corr_target": 0.948,
+                "corr_others": {
+                  "X": -0.1096,
+                  "0": 0.0744
+                },
+                "n_active": 10
+              }
+            ],
+            "0": [
+              {
+                "rep": 0,
+                "corr_target": 0.9276,
+                "corr_others": {
+                  "X": -0.2689,
+                  "A": 0.0638
+                },
+                "n_active": 12
+              },
+              {
+                "rep": 1,
+                "corr_target": 0.9235,
+                "corr_others": {
+                  "X": -0.3015,
+                  "A": 0.0815
+                },
+                "n_active": 12
+              }
+            ]
+          },
+          "snn_baseline": {
+            "X": [
+              {
+                "rep": 0,
+                "corr_target": 0.9293,
+                "corr_others": {
+                  "A": -0.0561,
+                  "0": -0.2049
+                },
+                "n_active": 8
+              },
+              {
+                "rep": 1,
+                "corr_target": 0.9318,
+                "corr_others": {
+                  "A": -0.0548,
+                  "0": -0.2147
+                },
+                "n_active": 8
+              }
+            ],
+            "A": [
+              {
+                "rep": 0,
+                "corr_target": 0.9449,
+                "corr_others": {
+                  "X": -0.0803,
+                  "0": 0.0771
+                },
+                "n_active": 10
+              },
+              {
+                "rep": 1,
+                "corr_target": 0.951,
+                "corr_others": {
+                  "X": -0.1094,
+                  "0": 0.0722
+                },
+                "n_active": 10
+              }
+            ],
+            "0": [
+              {
+                "rep": 0,
+                "corr_target": 0.9316,
+                "corr_others": {
+                  "X": -0.2672,
+                  "A": 0.054
+                },
+                "n_active": 8
+              },
+              {
+                "rep": 1,
+                "corr_target": 0.9291,
+                "corr_others": {
+                  "X": -0.2972,
+                  "A": 0.077
+                },
+                "n_active": 8
+              }
+            ]
+          }
+        }
+      },
+      "verdict": {
+        "result": "neutral",
+        "delta_sep_agg": -0.0007,
+        "delta_sep_per_pattern": {
+          "X": 0.0068,
+          "A": -0.0018,
+          "0": -0.0069
+        },
+        "spatial_specificity_confirmed": false,
+        "chosen_amp": 18.0,
+        "summary": "direct_injection_neutral"
+      }
     }
   },
   "block2d": {
