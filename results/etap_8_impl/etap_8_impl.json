@@ -19367,6 +19367,59 @@
         "ca_max": 0.32072,
         "a_astro_mean": 0.03545
       }
+    },
+    "phase0b_sanity": {
+      "amp": 18.0,
+      "mean_exc": 16.408,
+      "mean_inh": 27.129,
+      "n_active": 4,
+      "a_astro_per_domain": [
+        0.01314,
+        0.0,
+        4e-05,
+        0.0,
+        3e-05,
+        0.00092,
+        0.03604,
+        0.15135,
+        0.0245,
+        0.0,
+        0.09504,
+        0.0,
+        0.01335,
+        0.15739,
+        0.01104,
+        0.06434
+      ],
+      "ca_max": 0.32072,
+      "corr_astro_exc": 0.7812,
+      "expected_active_domains": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "observed_active_domains": [
+        7,
+        10,
+        13,
+        15
+      ],
+      "jaccard_obs_exp": 0.25,
+      "geometry_note": "domain_map линейный arange//16 (НЕ 4×4 блок R.0); expected_active_domains по фактическому domain_map.",
+      "status": "fail_no_spatial_match"
     }
   }
 }
