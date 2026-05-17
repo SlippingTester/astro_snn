@@ -19301,5 +19301,54 @@
       "geometry_note": "domain_map в astrocyte.py линейный (arange//16): домен d покрывает exc-индексы [16d,16d+16). При topographic exc_idx=(2pi+a)*16+(2pj+b) это означает, что домен d ≈ пара строк решётки 16×16 (ei∈{2d.. }), т.е. горизонтальная полоса пикселей, НЕ 2×2 блок как в R.0 PATCH. expected_active_domains вычислен по ФАКТИЧЕСКОМУ domain_map.",
       "status": "fail_too_silent"
     }
+  },
+  "directpoi": {
+    "phase0a_calib": {
+      "sweep": {
+        "a_4": {
+          "amp": 4,
+          "mean_exc": 2.091,
+          "mean_inh": 0.629,
+          "n_active": 0,
+          "ca_max": 0.08589,
+          "a_astro_mean": 0.0
+        },
+        "a_6": {
+          "amp": 6,
+          "mean_exc": 4.808,
+          "mean_inh": 3.988,
+          "n_active": 0,
+          "ca_max": 0.12826,
+          "a_astro_mean": 0.0
+        },
+        "a_8": {
+          "amp": 8,
+          "mean_exc": 7.181,
+          "mean_inh": 7.773,
+          "n_active": 0,
+          "ca_max": 0.16817,
+          "a_astro_mean": 0.0
+        },
+        "a_10": {
+          "amp": 10,
+          "mean_exc": 9.289,
+          "mean_inh": 11.836,
+          "n_active": 0,
+          "ca_max": 0.20041,
+          "a_astro_mean": 0.0
+        },
+        "a_12": {
+          "amp": 12,
+          "mean_exc": 11.518,
+          "mean_inh": 17.652,
+          "n_active": 0,
+          "ca_max": 0.23394,
+          "a_astro_mean": 0.0
+        }
+      },
+      "chosen_amp": null,
+      "in_range_found": false,
+      "geometry_note": "domain_map линейный arange//16 (НЕ 4×4 блок R.0); expected_active_domains по фактическому domain_map."
+    }
   }
 }
