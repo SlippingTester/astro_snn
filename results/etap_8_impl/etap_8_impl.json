@@ -19469,6 +19469,162 @@
       "jaccard_obs_exp": 1.0,
       "geometry_note": "domain_map линейный arange//16 (НЕ 4×4 блок R.0); expected_active_domains по фактическому domain_map.",
       "status": "pass"
+    },
+    "phase1_spatial_block2d": {
+      "per_pattern": {
+        "X": {
+          "n_active": 8,
+          "a_astro_per_domain": [
+            0.89655,
+            0.0,
+            0.0,
+            0.88899,
+            0.0,
+            0.91242,
+            0.92383,
+            0.0,
+            0.0,
+            0.9055,
+            0.90305,
+            0.0,
+            0.88803,
+            0.0,
+            0.0,
+            0.9127
+          ],
+          "expected_active_domains": [
+            0,
+            3,
+            5,
+            6,
+            9,
+            10,
+            12,
+            15
+          ],
+          "observed_active_domains": [
+            0,
+            3,
+            5,
+            6,
+            9,
+            10,
+            12,
+            15
+          ],
+          "jaccard_obs_exp": 1.0
+        },
+        "A": {
+          "n_active": 10,
+          "a_astro_per_domain": [
+            0.0,
+            0.89878,
+            0.88646,
+            0.0,
+            0.88785,
+            0.0,
+            0.0,
+            0.90142,
+            0.94123,
+            0.89557,
+            0.90028,
+            0.94364,
+            0.90799,
+            0.0,
+            0.0,
+            0.90959
+          ],
+          "expected_active_domains": [
+            1,
+            2,
+            4,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            15
+          ],
+          "observed_active_domains": [
+            1,
+            2,
+            4,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            15
+          ],
+          "jaccard_obs_exp": 1.0
+        },
+        "0": {
+          "n_active": 12,
+          "a_astro_per_domain": [
+            0.47329,
+            0.95266,
+            0.95001,
+            0.6526,
+            0.93552,
+            0.0,
+            0.0,
+            0.94498,
+            0.94056,
+            0.0,
+            0.0,
+            0.94141,
+            0.38498,
+            0.9492,
+            0.94976,
+            0.69135
+          ],
+          "expected_active_domains": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            7,
+            8,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "observed_active_domains": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            7,
+            8,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "jaccard_obs_exp": 1.0
+        }
+      },
+      "aggregate": {
+        "jaccard_XA": 0.2857,
+        "jaccard_X0": 0.25,
+        "jaccard_A0": 0.5714,
+        "jaccard_mean": 0.369,
+        "pearson_XA": -0.2643,
+        "pearson_X0": -0.858,
+        "pearson_A0": 0.2154
+      },
+      "all_geometry_predicts": true,
+      "all_patterns_alive": true,
+      "patterns_distinct": true,
+      "geometry_note": "domain_map линейный arange//16 (НЕ 4×4 блок R.0); expected_active_domains по фактическому domain_map.",
+      "status": "pass"
     }
   },
   "block2d": {
