@@ -328,13 +328,20 @@ def run_sweep() -> dict[str, Any]:
         ("T0d_pretrained_gamma2", True, 2.0),
     ]
 
+    # КРИТИЧНО: один base_seed на все 4 сценария → одни и те же
+    # Poisson-реализации для warm-up + presentation. Это изолирует
+    # эффект γ × w_base от случайности входов. Бывшая версия
+    # использовала `SEED + 50_000 + i * 10_000` — разные seeds на
+    # каждый сценарий, что вносило различия от Poisson в separability
+    # помимо γ. Исправлено перед коммитом результатов sweep.
+    measurement_seed = SEED + 50_000
     for i, (label, pretrained, gamma) in enumerate(scenarios):
         print(f"[A26/{label}] start...", file=sys.stderr)
         block = _run_scenario(
             label=label,
             use_pretrained_w_base=pretrained,
             gamma=gamma,
-            base_seed=SEED + 50_000 + i * 10_000,
+            base_seed=measurement_seed,
         )
         results[label] = block
         print(

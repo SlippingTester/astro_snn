@@ -1,0 +1,22 @@
+[b2d-snap] running canonical block2d (~25 min)...
+[b2d-snap] acm_snn:
+  e_rate_hz: lin=21.029492 b2d=21.134668 \u0394=0.105176 (0.005)
+  i_rate_hz: lin=28.322656 b2d=28.488672 \u0394=0.166016 (0.0059)
+  ca_max: lin=0.572098 b2d=0.57458 \u0394=0.002482 (0.0043)
+  ca_mean_steady: lin=0.563099 b2d=0.565041 \u0394=0.001942 (0.0034)
+  w_eff_min: lin=0.500119 b2d=0.500119 \u0394=0.0 (0.0)
+  w_eff_max: lin=1.500083 b2d=1.500102 \u0394=1.8e-05 (0.0)
+  w_eff_amplitude: lin=0.999964 b2d=0.999982 \u0394=1.8e-05 (0.0)
+  w_base_mean: lin=0.500321 b2d=0.500352 \u0394=3e-05 (0.0001)
+  w_base_std: lin=0.101342 b2d=0.101308 \u0394=-3.3e-05 (-0.0003)
+[b2d-snap] snn_baseline:
+  e_rate_hz: lin=13.397949 b2d=13.397949 \u0394=0.0 (0.0)
+  i_rate_hz: lin=18.533984 b2d=18.533984 \u0394=0.0 (0.0)
+  ca_max: lin=0.343392 b2d=0.343392 \u0394=-0.0 (-0.0)
+  ca_mean_steady: lin=0.337453 b2d=0.337452 \u0394=-0.0 (-0.0)
+  w_eff_min: lin=0.500119 b2d=0.500119 \u0394=0.0 (0.0)
+  w_eff_max: lin=0.500205 b2d=0.500205 \u0394=0.0 (0.0)
+  w_eff_amplitude: lin=8.6e-05 b2d=8.6e-05 \u0394=0.0 (0.0)
+  w_base_mean: lin=0.500216 b2d=0.500216 \u0394=0.0 (0.0)
+  w_base_std: lin=0.100776 b2d=0.100776 \u0394=0.0 (0.0)
+[b2d-snap] DONE

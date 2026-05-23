@@ -3,15 +3,15 @@
   "scenario": "pattern_A_10s -> pattern_B_10s -> pattern_A_10s -> silence_10s",
   "input_type": "poisson_50Hz",
   "config_path": "configs/baseline.yaml",
-  "config_sha256": "c98eb795d8e81af192e5f0d58e8afd3b49eeeb80c7d99aef538aa42f2d65d0b1",
-  "git_commit": "010f6eb67a991a4bb59ec36a5954190789c6ca87",
+  "config_sha256": "b07e4155d05c5da19732017657659be1433ba73daa37c58cf701650bcb125c59",
+  "git_commit": "792e6fbd1395f8a504761fba222256949c7c0ba7",
   "python_version": "3.12.4",
   "torch_version": "2.10.0+cpu",
   "platform": "Windows-11-10.0.26200-SP0",
   "seed": 42,
   "duration_ms": 40000,
   "n_steps": 400000,
-  "wall_time_seconds": 1079.667,
+  "wall_time_seconds": 3162.808,
   "metrics": {
     "acm_snn": {
       "e_rate_hz": 21.0294921875,
