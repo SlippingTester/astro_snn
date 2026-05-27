@@ -107,7 +107,7 @@ def compute_metrics(history, net, n_exc, n_inh, n_steps, dt):
     }
 
 
-def run_canonical(seed=42, _return_history=False):
+def run_canonical(seed=42, _return_history=False, device=None):
     """Прогнать канонический baseline-эксперимент.
 
     Parameters
@@ -117,6 +117,10 @@ def run_canonical(seed=42, _return_history=False):
     _return_history : bool
         Если True — дополнительно вернуть `history` обеих сетей и сами сети
         (используется при построении графиков в main()).
+    device : str or None
+        Если задан ('cpu' или 'cuda') — override `runtime.device` в конфиге.
+        Если None (default) — используется значение из конфига как было.
+        Аддитивно: при device=None поведение не меняется.
 
     Returns
     -------
@@ -134,6 +138,11 @@ def run_canonical(seed=42, _return_history=False):
     n_input = config["architecture"]["n_input"]
     n_exc = config["architecture"]["n_excitatory"]
     n_inh = config["architecture"]["n_inhibitory"]
+
+    # device-override: если передан явный device, перезаписать
+    # runtime.device в локальной копии конфига до resolve_device.
+    if device is not None:
+        config.setdefault("runtime", {})["device"] = device
 
     device = resolve_device(config.get("runtime", {}).get("device", "auto"))
     print(f"[INFO] Using device: {device}")

@@ -169,6 +169,69 @@ class ACMSNNNetwork(nn.Module):
             mask_inh = (torch.rand(n_input, n_inh) < cp).float()
             self.syn_input_inh.mask.copy_(mask_inh)
 
+        # Топографический вход: каждый пиксель → пространственно смежный блок
+        # нейронов. Требует квадратных n_input и n_exc с целым масштабом
+        # exc_side / in_side. Пример: 784 → 3136 (28×28 → 56×56, scale=2).
+        # Применяется после _override_input_conn_prob, заменяет маску.
+        if cfg.get("_override_input_topographic", False):
+            in_side = int(round(n_input ** 0.5))
+            exc_side = int(round(n_exc ** 0.5))
+            if in_side * in_side != n_input or exc_side * exc_side != n_exc:
+                raise ValueError(
+                    f"_override_input_topographic requires square n_input/n_exc; "
+                    f"got n_input={n_input}, n_exc={n_exc}")
+            scale = exc_side // in_side
+            if scale * in_side != exc_side:
+                raise ValueError(
+                    f"_override_input_topographic requires exc_side divisible by "
+                    f"in_side; got in_side={in_side}, exc_side={exc_side}")
+            mask_exc = torch.zeros(n_input, n_exc)
+            for pi in range(in_side):
+                for pj in range(in_side):
+                    inp = pi * in_side + pj
+                    for a in range(scale):
+                        for b in range(scale):
+                            mask_exc[inp,
+                                     (pi * scale + a) * exc_side
+                                     + (pj * scale + b)] = 1.0
+            self.syn_input_exc.mask.copy_(mask_exc)
+            # Inh: 1:1 если n_input == n_inh, иначе оставляем как есть
+            if n_input == n_inh:
+                self.syn_input_inh.mask.copy_(torch.eye(n_input, n_inh))
+
+        # Override-ключи для рекуррентных весов (PATCH-CL-01).
+        # Используются в parameter sweep (experiments/cl_sweep.py) для поиска
+        # physiological operating point на масштабированной сети
+        # (784+3136+784 для MNIST 28×28). Default values захардкожены в
+        # SynapseLayer-ах выше; override применяется in-place к w_base и w_eff.
+        # Для несимметричных синапсов (sign_inh_exc — GABA, отрицательный
+        # вклад в ток через is_excitatory=False) override меняет ТОЛЬКО
+        # амплитуду; знак определяется в SynapseLayer.forward.
+
+        if "_override_w_exc_exc" in cfg:
+            override_w = cfg["_override_w_exc_exc"]
+            w_init = torch.normal(mean=override_w, std=0.1,
+                                  size=(n_exc, n_exc))
+            w_init = torch.clamp(w_init, 0.0, max(1.0, override_w + 0.5))
+            self.syn_exc_exc.w_base.copy_(w_init)
+            self.syn_exc_exc.w_eff.copy_(w_init)
+
+        if "_override_w_exc_inh" in cfg:
+            override_w = cfg["_override_w_exc_inh"]
+            w_init = torch.normal(mean=override_w, std=0.3,
+                                  size=(n_exc, n_inh))
+            w_init = torch.clamp(w_init, 0.0, max(4.0, override_w + 1.0))
+            self.syn_exc_inh.w_base.copy_(w_init)
+            self.syn_exc_inh.w_eff.copy_(w_init)
+
+        if "_override_w_inh_exc" in cfg:
+            override_w = cfg["_override_w_inh_exc"]
+            w_init = torch.normal(mean=override_w, std=0.3,
+                                  size=(n_inh, n_exc))
+            w_init = torch.clamp(w_init, 0.0, max(5.0, override_w + 1.0))
+            self.syn_inh_exc.w_base.copy_(w_init)
+            self.syn_inh_exc.w_eff.copy_(w_init)
+
         # Этап 8: direct Poisson injection (PATCH_direct_poisson, изолир.
         # флагом). Без флага self._direct_poisson=False → step() идёт
         # бит-в-бит старым путём (input-синапсы). При флаге input-синапсы
@@ -177,20 +240,33 @@ class ACMSNNNetwork(nn.Module):
         # PATCH_topographic (exc 1:4, inh 1:1).
         self._direct_poisson = (cfg.get("_input_mode") == "direct_poisson")
         if self._direct_poisson:
-            if n_input != 64 or n_exc != 256 or n_inh != 64:
-                raise ValueError(
-                    f"direct_poisson requires 64/256/64; "
-                    f"got {n_input}/{n_exc}/{n_inh}")
             self._dp_amp = float(cfg.get("_direct_poisson_amp", 8.0))
-            # exc 1:4 topographic mask
+            # Поддерживаем произвольную квадратную архитектуру (legacy 64/256/64
+            # и новую 784/3136/784). Требование: n_input и n_exc — квадраты,
+            # exc_side делится на in_side без остатка, n_inh == n_input (1:1).
+            in_side = int(round(n_input ** 0.5))
+            exc_side = int(round(n_exc ** 0.5))
+            if in_side * in_side != n_input or exc_side * exc_side != n_exc:
+                raise ValueError(
+                    f"direct_poisson requires square n_input/n_exc; "
+                    f"got n_input={n_input}, n_exc={n_exc}")
+            scale = exc_side // in_side
+            if scale * in_side != exc_side:
+                raise ValueError(
+                    f"direct_poisson requires exc_side divisible by in_side; "
+                    f"got in_side={in_side}, exc_side={exc_side}")
+            # Топографическая маска exc 1:scale² (каждый пиксель → блок scale×scale)
             dp_me = torch.zeros(n_input, n_exc)
-            for pi in range(8):
-                for pj in range(8):
-                    inp = pi * 8 + pj
-                    for a in (0, 1):
-                        for b in (0, 1):
-                            dp_me[inp, (2 * pi + a) * 16 + (2 * pj + b)] = 1.0
+            for pi in range(in_side):
+                for pj in range(in_side):
+                    inp = pi * in_side + pj
+                    for a in range(scale):
+                        for b in range(scale):
+                            dp_me[inp,
+                                  (pi * scale + a) * exc_side
+                                  + (pj * scale + b)] = 1.0
             self.register_buffer("_dp_mask_exc", dp_me)
+            # Inh: 1:1 если n_inh == n_input, иначе eye обрезается/дополняется
             self.register_buffer("_dp_mask_inh", torch.eye(n_input, n_inh))
             # ΔV=a за шаг ⇒ вклад i_inject: a = (dt/τ_m)·R·i ⇒
             # i = a·τ_m/(dt·R). coef = τ_m/(dt·R), умножается на a и

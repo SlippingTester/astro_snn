@@ -64,6 +64,9 @@ results/etap_6_dyn_gap/*.h5
 !results/etap_8_impl/*.json
 !results/etap_8_impl/*.png
 
+# MNIST raw data (Этап 9 CL)
+data/mnist_raw/
+
 # pytest
 .pytest_cache/
 

@@ -37,10 +37,22 @@ BLOCK2D_JSON = REPO_ROOT / "baseline_metrics_block2d.json"
 IMPL_JSON = REPO_ROOT / "results" / "etap_8_impl" / "etap_8_impl.json"
 
 
-def run_canonical_layout(layout: str = "block2d", seed: int = 42
-                         ) -> dict[str, Any]:
+def run_canonical_layout(layout: str = "block2d", seed: int = 42,
+                         device: str | None = None) -> dict[str, Any]:
     """Канонический прогон с заданным domain_layout. Структура метрик
-    идентична acm_vs_snn.run_canonical."""
+    идентична acm_vs_snn.run_canonical.
+
+    Parameters
+    ----------
+    layout : str
+        Раскладка астроцитарных доменов ('block2d' или 'linear').
+    seed : int
+        Начальный seed для всех источников рандома.
+    device : str or None
+        Если задан ('cpu' или 'cuda') — override `runtime.device` в конфиге.
+        Если None (default) — используется значение из конфига как было.
+        Аддитивно: при device=None поведение не меняется.
+    """
     config = load_config(BASELINE_CFG)
     config = copy.deepcopy(config)
     config["_domain_layout"] = layout
@@ -48,7 +60,14 @@ def run_canonical_layout(layout: str = "block2d", seed: int = 42
     n_input = config["architecture"]["n_input"]
     n_exc = config["architecture"]["n_excitatory"]
     n_inh = config["architecture"]["n_inhibitory"]
+
+    # device-override: если передан явный device, перезаписать
+    # runtime.device в локальной копии конфига до resolve_device.
+    if device is not None:
+        config.setdefault("runtime", {})["device"] = device
+
     device = resolve_device(config.get("runtime", {}).get("device", "auto"))
+    print(f"[INFO] Using device: {device}")
 
     duration_ms = 40000.0
     n_steps = int(duration_ms / dt)

@@ -90,7 +90,9 @@ class NetworkMonitor:
         self._n_inh = n_inh
         self._n_astro = n_astro
 
-        # Накопители
+        # TODO(claude-code): spike_counts_exc/inh are plain tensors, not register_buffer —
+        # they stay on CPU when model.to(cuda) is called, causing device mismatch in update().
+        # Fix: move to register_buffer or add explicit .to(device) in NetworkMonitor.to().
         self.spike_counts_exc = torch.zeros(n_exc, dtype=torch.long)
         self.spike_counts_inh = torch.zeros(n_inh, dtype=torch.long)
         self.voltage_stats = WelfordAccumulator(shape=(n_exc,))
