@@ -96,7 +96,7 @@ stdp:
   a_minus: 0.01
   tau_plus: 20.0
   tau_minus: 20.0
-  learning_rate: 0.01
+  learning_rate: 0.1   # PATCH-CL-03: sweet-точка lr=0.1 (sanity 5/5 PASS)
   w_min: 0.0
   w_max: 1.0
 
@@ -112,10 +112,23 @@ testing:
   n_test_patterns: 10
   pattern_size: 28
 
-# --- Override-ключи: кандидат #10 sweet zone ---
-_override_input_conn_prob: 0.1
-_override_input_w_mean: 2.0
-_override_input_inh_w_mean: 2.0
+# --- Sweet-конфиг: direct_poisson + block2d (PATCH-CL-03) ---
+#
+# Воспроизводит sweet-точку, найденную в PATCH-CL-02 §3 (5/5 PASS):
+#   γ=1, w_exc_exc=0.1, lr=0.1, amp=18, block2d, direct_poisson
+#
+# В direct_poisson режиме input synapses обходятся, поэтому
+# _override_input_* ключи НЕ применяются. Веса E→E/E→I/I→E через
+# _override_w_*.
+
+# Input mode: bypass input synapses через direct injection
+_input_mode: "direct_poisson"
+_direct_poisson_amp: 18.0
+
+# Astrocyte domain layout: 2D-сетка вместо линейной
+_domain_layout: "block2d"
+
+# Recurrent weights (sweet-точка, sweep_v2 scale=0.05)
 _override_w_exc_exc: 0.1
-_override_w_exc_inh: 0.2      # weight_scale × 4
-_override_w_inh_exc: 0.25     # weight_scale × 5
+_override_w_exc_inh: 0.2
+_override_w_inh_exc: 0.25
