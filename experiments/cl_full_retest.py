@@ -243,26 +243,18 @@ def late_context_oracle(late_counts: dict, label: str) -> dict:
     train_idx = np.array(train_idx)
     test_idx = np.array(test_idx)
 
-    clf = LogisticRegression(C=1.0, max_iter=2000, solver="lbfgs",
-                             multi_class="multinomial")
+    clf = LogisticRegression(C=1.0, max_iter=2000, solver="lbfgs")
     clf.fit(X_all[train_idx], y_all[train_idx])
     overall_acc = clf.score(X_all[test_idx], y_all[test_idx])
     print(f"    Overall 10-class acc (late context): {overall_acc:.4f}")
 
-    # Per-task accuracy
+    # Per-task accuracy: применяем общий clf к held-out каждой task
     per_task = {}
     for k in range(N_TASKS):
         if k not in late_counts:
             continue
-        X, y = late_counts[k]
-        mask = np.isin(test_idx, np.where(
-            np.concatenate([np.ones(len(late_counts[j][1])) * (j == k)
-                            for j in range(N_TASKS)
-                            if j in late_counts], dtype=bool))[0])
-        # Пересчитываем: берём test-часть task k
-        X_k = X.astype(np.float32)
-        y_k = y
-        # held-out split для task k
+        X_k, y_k = late_counts[k]
+        X_k = X_k.astype(np.float32)
         rng2 = np.random.RandomState(42 + k)
         idx_k = np.arange(len(X_k))
         rng2.shuffle(idx_k)
@@ -298,44 +290,53 @@ def run_one_config(key: str, device: str) -> dict:
 
     # --- Загрузка модели и финального state ---
     state_path = cdir / "task_4_state.json"
-    if not state_path.exists():
-        print(f"  [ERROR] {state_path} не найден")
-        return {}
+    late_counts_path = cdir / "late_counts.json"
 
-    model, encoder, cfg = build_model(
-        "configs/cl_mnist_28_sweet.yaml", info["gamma"], device
-    )
-    model.eval()
-    load_state_dict_json(model, state_path, device)
+    # --- Resume: если late_counts уже сохранены — пропускаем пересъём ---
+    if late_counts_path.exists():
+        print(f"  [RESUME] late_counts.json найден — пропускаем пересъём.", flush=True)
+        blob_lc = load_json(late_counts_path)
+        late_counts = {
+            int(k): (np.array(v["spike_counts"], dtype=np.float32),
+                     np.array(v["labels"], dtype=np.int64))
+            for k, v in blob_lc["data"].items()
+        }
+    else:
+        if not state_path.exists():
+            print(f"  [ERROR] {state_path} не найден")
+            return {}
 
-    # Проверяем Ca-состояние после загрузки
-    ca = model.astrocytes.ca.detach().cpu()
-    print(f"  Ca после загрузки: mean={ca.mean():.4f}, std={ca.std():.4f}, "
-          f"max={ca.max():.4f}", flush=True)
-    n_active = int((ca >= cfg["astrocytes"]["ca_threshold"]).sum().item())
-    print(f"  n_active_domains: {n_active}/196", flush=True)
+        model, encoder, cfg = build_model(
+            "configs/cl_mnist_28_sweet.yaml", info["gamma"], device
+        )
+        model.eval()
+        load_state_dict_json(model, state_path, device)
 
-    # --- Dataset ---
-    dataset = SplitMNIST(n_train_per_task=1000,
-                         n_test_per_task=N_TEST_PER_TASK,
-                         seed=SEED)
+        ca = model.astrocytes.ca.detach().cpu()
+        print(f"  Ca после загрузки: mean={ca.mean():.4f}, std={ca.std():.4f}, "
+              f"max={ca.max():.4f}", flush=True)
+        cfg_loaded = cfg
+        n_active = int((ca >= cfg_loaded["astrocytes"]["ca_threshold"]).sum().item())
+        print(f"  n_active_domains: {n_active}/196", flush=True)
 
-    # --- Пересъём test-sets через финальную сеть ---
-    print(f"\n  Пересъём {N_TASKS} × {N_TEST_PER_TASK} test-samples "
-          f"через финальную сеть...", flush=True)
-    t_enc = time.perf_counter()
-    late_counts = collect_late_counts(model, encoder, dataset, device)
-    print(f"  Пересъём завершён: {(time.perf_counter()-t_enc)/60:.1f} мин")
+        dataset = SplitMNIST(n_train_per_task=1000,
+                             n_test_per_task=N_TEST_PER_TASK,
+                             seed=SEED)
 
-    # Сохраняем поздние counts
-    late_data = {
-        str(k): {"spike_counts": X.tolist(), "labels": y.tolist()}
-        for k, (X, y) in late_counts.items()
-    }
-    write_json(cdir / "late_counts.json",
-               {"gamma": info["gamma"], "source": "task_4_final_state"},
-               late_data)
-    print(f"  Saved: late_counts.json")
+        print(f"\n  Пересъём {N_TASKS} × {N_TEST_PER_TASK} test-samples "
+              f"через финальную сеть...", flush=True)
+        t_enc = time.perf_counter()
+        late_counts = collect_late_counts(model, encoder, dataset, device)
+        print(f"  Пересъём завершён: {(time.perf_counter()-t_enc)/60:.1f} мин")
+
+        late_data = {
+            str(k): {"spike_counts": X.tolist(), "labels": y.tolist()}
+            for k, (X, y) in late_counts.items()
+        }
+        write_json(late_counts_path,
+                   {"gamma": info["gamma"], "source": "task_4_final_state"},
+                   late_data)
+        print(f"  Saved: late_counts.json")
 
     # --- Загружаем ранние counts для cross-context ---
     seq_blob = load_json(cdir / "readout_sequential.json")
