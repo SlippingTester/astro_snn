@@ -282,7 +282,8 @@ def run_test(model: ACMSNNNetwork,
 # ── Config runner ─────────────────────────────────────────────────────────────
 
 def run_config(config_key: str, device: str,
-               per_task_state: bool = False) -> dict:
+               per_task_state: bool = False,
+               random_weights: bool = False) -> dict:
     info       = CONFIGS[config_key]
     config_dir = info["dir"]
     gamma      = info["gamma"]
@@ -310,13 +311,18 @@ def run_config(config_key: str, device: str,
     print(f"  Абс. банк Ca (CL-08): means=" +
           str([round(float(abs_bank[k].mean()), 4) for k in range(N_TASKS)]), flush=True)
 
-    # Всегда загружаем task_4_state для: (1) снимка t4 для Mode A,
-    # (2) весов финальной сети для тестирования.
-    t4_loaded = load_t4_state(model, config_dir, device)
-    t4_ca_snap = model.astrocytes.ca.detach().clone() if t4_loaded else None
-    t4_a_snap  = model.astrocytes.a_astro.detach().clone() if t4_loaded else None
-    if t4_ca_snap is not None:
-        print(f"  t4: ca_mean={t4_ca_snap.mean():.4f}", flush=True)
+    # Загружаем task_4_state если не контрольный эксперимент.
+    if random_weights:
+        print(f"  [CONTROL] Веса не загружаются — случайная инициализация.", flush=True)
+        t4_loaded  = False
+        t4_ca_snap = None
+        t4_a_snap  = None
+    else:
+        t4_loaded = load_t4_state(model, config_dir, device)
+        t4_ca_snap = model.astrocytes.ca.detach().clone() if t4_loaded else None
+        t4_a_snap  = model.astrocytes.a_astro.detach().clone() if t4_loaded else None
+        if t4_ca_snap is not None:
+            print(f"  t4: ca_mean={t4_ca_snap.mean():.4f}", flush=True)
 
     # Построение gradient-банка.
     # per_task_state=False: используем текущие (task_4) веса для всех задач.
@@ -336,11 +342,14 @@ def run_config(config_key: str, device: str,
 
     results = {}
 
-    print(f"\n  Mode A: t4-контекст + gradient routing")
-    t0 = time.perf_counter()
-    results["A"] = run_test(model, encoder, splits, grad_bank, abs_bank,
-                            "A", device, dt, t4_ca_snap, t4_a_snap)
-    print(f"  Mode A завершён за {(time.perf_counter()-t0)/60:.1f} мин", flush=True)
+    if not random_weights:
+        print(f"\n  Mode A: t4-контекст + gradient routing")
+        t0 = time.perf_counter()
+        results["A"] = run_test(model, encoder, splits, grad_bank, abs_bank,
+                                "A", device, dt, t4_ca_snap, t4_a_snap)
+        print(f"  Mode A завершён за {(time.perf_counter()-t0)/60:.1f} мин", flush=True)
+    else:
+        print(f"\n  Mode A: пропущен (нет t4-состояния при random weights)", flush=True)
 
     print(f"\n  Mode B: reset + gradient routing")
     t0 = time.perf_counter()
@@ -370,6 +379,12 @@ def main() -> None:
                         help="Строить банк с весами task_k_state (а не task_4). "
                              "Требует task_k_state.pt или .json для k=0..4. "
                              "Сохраняет в cl_routing_gradient_per_task.json.")
+    parser.add_argument("--random-weights", action="store_true",
+                        help="Контрольный эксперимент: НЕ загружать обученные веса. "
+                             "Банк и тест строятся на случайно инициализированной сети. "
+                             "Показывает, сколько routing-информации исходит от энкодера "
+                             "vs обученных E→E весов. "
+                             "Сохраняет в cl_routing_gradient_random.json.")
     args = parser.parse_args()
     if args.t_window_ms is not None:
         T_WINDOW_MS = args.t_window_ms
@@ -389,6 +404,8 @@ def main() -> None:
 
     if args.per_task_bank:
         print("[INFO] Режим: per-task bank (task_k_state для задачи k)")
+    if args.random_weights:
+        print("[INFO] Режим: КОНТРОЛЬ — случайные веса (encoder baseline)")
 
     all_results: dict = {}
     for ck in configs:
@@ -396,10 +413,15 @@ def main() -> None:
             print(f"[SKIP] {CONFIGS[ck]['dir']} не найдена")
             continue
         all_results[ck] = run_config(ck, args.device,
-                                     per_task_state=args.per_task_bank)
+                                     per_task_state=args.per_task_bank,
+                                     random_weights=args.random_weights)
 
-    fname = ("cl_routing_gradient_per_task.json"
-             if args.per_task_bank else "cl_routing_gradient.json")
+    if args.random_weights:
+        fname = "cl_routing_gradient_random.json"
+    elif args.per_task_bank:
+        fname = "cl_routing_gradient_per_task.json"
+    else:
+        fname = "cl_routing_gradient.json"
     out_path = RESULTS_DIR / fname
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(all_results, f, indent=2)
