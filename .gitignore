@@ -67,6 +67,17 @@ results/etap_6_dyn_gap/*.h5
 # MNIST raw data (Этап 9 CL)
 data/mnist_raw/
 
+# DVS Gesture raw + converted (Этап 10 DVS)
+data/DvsGesture/
+data/dvs_npz/
+
+# DVS recon: разрешаем summary, отчёты и JSON в git, но не stdout-логи
+!results/etap_dvs/
+!results/etap_dvs/recon/
+!results/etap_dvs/recon/*.md
+!results/etap_dvs/recon/*.json
+results/etap_dvs/recon/*_stdout.txt
+
 # pytest
 .pytest_cache/
 

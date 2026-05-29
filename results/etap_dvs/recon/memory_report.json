@@ -1,0 +1,307 @@
+{
+  "density_used": 0.1,
+  "amp": 18.0,
+  "measurements": [
+    {
+      "res": 32,
+      "n_input": 1024,
+      "n_exc": 4096,
+      "n_inh": 1024,
+      "B": 8,
+      "density": 0.1,
+      "status": "OK",
+      "mem_after_build_gb": 0.386,
+      "shapes": {
+        "syn_exc_exc.w_base": [
+          4096,
+          4096
+        ],
+        "syn_exc_exc.w_eff": [
+          4096,
+          4096
+        ],
+        "syn_exc_exc.mask": [
+          4096,
+          4096
+        ],
+        "_dp_mask_exc": [
+          1024,
+          4096
+        ],
+        "_dp_mask_inh": [
+          1024,
+          1024
+        ],
+        "syn_exc_exc.w_eff_batched": [
+          8,
+          4096,
+          4096
+        ]
+      },
+      "mem_after_set_batch_gb": 0.858,
+      "peak_mem_gb": 3.014,
+      "steps_per_sec": 28.3,
+      "subgrid": "R"
+    },
+    {
+      "res": 64,
+      "n_input": 4096,
+      "n_exc": 4096,
+      "n_inh": 4096,
+      "B": 8,
+      "density": 0.1,
+      "status": "OK",
+      "mem_after_build_gb": 1.141,
+      "shapes": {
+        "syn_exc_exc.w_base": [
+          4096,
+          4096
+        ],
+        "syn_exc_exc.w_eff": [
+          4096,
+          4096
+        ],
+        "syn_exc_exc.mask": [
+          4096,
+          4096
+        ],
+        "_dp_mask_exc": [
+          4096,
+          4096
+        ],
+        "_dp_mask_inh": [
+          4096,
+          4096
+        ],
+        "syn_exc_exc.w_eff_batched": [
+          8,
+          4096,
+          4096
+        ]
+      },
+      "mem_after_set_batch_gb": 1.613,
+      "peak_mem_gb": 3.77,
+      "steps_per_sec": 27.7,
+      "subgrid": "R"
+    },
+    {
+      "res": 128,
+      "n_input": 16384,
+      "n_exc": 16384,
+      "n_inh": 16384,
+      "B": 1,
+      "density": 0.1,
+      "status": "OOM",
+      "mem_after_build_gb": 18.259,
+      "shapes": {
+        "syn_exc_exc.w_base": [
+          16384,
+          16384
+        ],
+        "syn_exc_exc.w_eff": [
+          16384,
+          16384
+        ],
+        "syn_exc_exc.mask": [
+          16384,
+          16384
+        ],
+        "_dp_mask_exc": [
+          16384,
+          16384
+        ],
+        "_dp_mask_inh": [
+          16384,
+          16384
+        ]
+      },
+      "error": "CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 7.96 GiB of which 0 bytes is free. Of the allocated memory 19.01 GiB is allocated by PyTorch, and 8.10 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "subgrid": "R-extra"
+    },
+    {
+      "res": 64,
+      "n_input": 4096,
+      "n_exc": 4096,
+      "n_inh": 4096,
+      "B": 1,
+      "density": 0.1,
+      "status": "OK",
+      "mem_after_build_gb": 1.141,
+      "shapes": {
+        "syn_exc_exc.w_base": [
+          4096,
+          4096
+        ],
+        "syn_exc_exc.w_eff": [
+          4096,
+          4096
+        ],
+        "syn_exc_exc.mask": [
+          4096,
+          4096
+        ],
+        "_dp_mask_exc": [
+          4096,
+          4096
+        ],
+        "_dp_mask_inh": [
+          4096,
+          4096
+        ]
+      },
+      "peak_mem_gb": 1.419,
+      "steps_per_sec": 141.3,
+      "subgrid": "N"
+    },
+    {
+      "res": 64,
+      "n_input": 4096,
+      "n_exc": 4096,
+      "n_inh": 4096,
+      "B": 32,
+      "density": 0.1,
+      "status": "OK",
+      "mem_after_build_gb": 1.141,
+      "shapes": {
+        "syn_exc_exc.w_base": [
+          4096,
+          4096
+        ],
+        "syn_exc_exc.w_eff": [
+          4096,
+          4096
+        ],
+        "syn_exc_exc.mask": [
+          4096,
+          4096
+        ],
+        "_dp_mask_exc": [
+          4096,
+          4096
+        ],
+        "_dp_mask_inh": [
+          4096,
+          4096
+        ],
+        "syn_exc_exc.w_eff_batched": [
+          32,
+          4096,
+          4096
+        ]
+      },
+      "mem_after_set_batch_gb": 3.231,
+      "peak_mem_gb": 11.834,
+      "steps_per_sec": 0.9,
+      "subgrid": "N"
+    },
+    {
+      "res": 64,
+      "n_input": 4096,
+      "n_exc": 16384,
+      "n_inh": 4096,
+      "B": 1,
+      "density": 0.1,
+      "status": "OK",
+      "mem_after_build_gb": 6.179,
+      "shapes": {
+        "syn_exc_exc.w_base": [
+          16384,
+          16384
+        ],
+        "syn_exc_exc.w_eff": [
+          16384,
+          16384
+        ],
+        "syn_exc_exc.mask": [
+          16384,
+          16384
+        ],
+        "_dp_mask_exc": [
+          4096,
+          16384
+        ],
+        "_dp_mask_inh": [
+          4096,
+          4096
+        ]
+      },
+      "peak_mem_gb": 10.483,
+      "steps_per_sec": 2.5,
+      "subgrid": "N"
+    },
+    {
+      "res": 64,
+      "n_input": 4096,
+      "n_exc": 16384,
+      "n_inh": 4096,
+      "B": 8,
+      "density": 0.1,
+      "status": "OOM",
+      "mem_after_build_gb": 6.179,
+      "shapes": {
+        "syn_exc_exc.w_base": [
+          16384,
+          16384
+        ],
+        "syn_exc_exc.w_eff": [
+          16384,
+          16384
+        ],
+        "syn_exc_exc.mask": [
+          16384,
+          16384
+        ],
+        "_dp_mask_exc": [
+          4096,
+          16384
+        ],
+        "_dp_mask_inh": [
+          4096,
+          4096
+        ],
+        "syn_exc_exc.w_eff_batched": [
+          8,
+          16384,
+          16384
+        ]
+      },
+      "mem_after_set_batch_gb": 13.701,
+      "error": "CUDA out of memory. Tried to allocate 8.00 GiB. GPU 0 has a total capacity of 7.96 GiB of which 0 bytes is free. Of the allocated memory 12.77 GiB is allocated by PyTorch, and 8.50 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "subgrid": "N"
+    },
+    {
+      "res": 64,
+      "n_input": 4096,
+      "n_exc": 16384,
+      "n_inh": 4096,
+      "B": 32,
+      "density": 0.1,
+      "status": "OOM",
+      "mem_after_build_gb": 6.179,
+      "shapes": {
+        "syn_exc_exc.w_base": [
+          16384,
+          16384
+        ],
+        "syn_exc_exc.w_eff": [
+          16384,
+          16384
+        ],
+        "syn_exc_exc.mask": [
+          16384,
+          16384
+        ],
+        "_dp_mask_exc": [
+          4096,
+          16384
+        ],
+        "_dp_mask_inh": [
+          4096,
+          4096
+        ]
+      },
+      "error": "CUDA out of memory. Tried to allocate 32.00 GiB. GPU 0 has a total capacity of 7.96 GiB of which 582.91 MiB is free. Of the allocated memory 5.77 GiB is allocated by PyTorch, and 18.71 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "subgrid": "N"
+    }
+  ]
+}
