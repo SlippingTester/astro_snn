@@ -84,6 +84,12 @@ results/etap_dvs/recon/*_stdout.txt
 !results/etap_dvs/gate_dt/*.json
 results/etap_dvs/gate_dt/*_stdout.txt
 
+# DVS sanity_diag — те же правила
+!results/etap_dvs/sanity_diag/
+!results/etap_dvs/sanity_diag/*.md
+!results/etap_dvs/sanity_diag/*.json
+results/etap_dvs/sanity_diag/*_stdout.txt
+
 # pytest
 .pytest_cache/
 
