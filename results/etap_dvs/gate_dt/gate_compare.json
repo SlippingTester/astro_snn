@@ -1,0 +1,61 @@
+{
+  "head": "590c908",
+  "head_note": "Run A reuses CL-09 cl_full_g10 (production code unchanged since 0675608)",
+  "runA": {
+    "dt": 0.1,
+    "seed": 42,
+    "gamma": 1.0,
+    "M1": 0.7099999785423279,
+    "M2": 0.20800000000000002,
+    "M2_per_task": [
+      0.0,
+      0.0,
+      0.0,
+      0.09,
+      0.95
+    ],
+    "sentinel": {
+      "ca": 0,
+      "a_astro": 0,
+      "w_eff": 0
+    },
+    "firing_rate_hz": 19.65914030612245
+  },
+  "runB": {
+    "dt": 0.5,
+    "seed": 42,
+    "gamma": 1.0,
+    "M1": 0.6700000166893005,
+    "M2": 0.20099999999999998,
+    "M2_per_task": [
+      0.0,
+      0.0,
+      0.0,
+      0.055,
+      0.95
+    ],
+    "sentinel": {
+      "ca": 0,
+      "a_astro": 0,
+      "w_eff": 0
+    },
+    "firing_rate_hz": 5.567959183673469
+  },
+  "deltas": {
+    "M1_B_minus_A": -0.04,
+    "M2_B_minus_A": -0.007
+  },
+  "verdict": "GREEN",
+  "decision": "DVS sanity \u043d\u0430 M3 dt=0.5",
+  "checks": {
+    "sentinel_clean": true,
+    "rate_in_range": true,
+    "M1_routing_drop": 0.04,
+    "M1_routing_ok": true,
+    "M2_oracle_drop": 0.007,
+    "M2_oracle_ok": true,
+    "RED_nan": false,
+    "RED_rate": false,
+    "RED_routing": false
+  }
+}

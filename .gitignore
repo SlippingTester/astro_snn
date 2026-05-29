@@ -78,6 +78,12 @@ data/dvs_npz/
 !results/etap_dvs/recon/*.json
 results/etap_dvs/recon/*_stdout.txt
 
+# DVS gate dt — те же правила
+!results/etap_dvs/gate_dt/
+!results/etap_dvs/gate_dt/*.md
+!results/etap_dvs/gate_dt/*.json
+results/etap_dvs/gate_dt/*_stdout.txt
+
 # pytest
 .pytest_cache/
 
