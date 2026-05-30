@@ -90,6 +90,21 @@ results/etap_dvs/gate_dt/*_stdout.txt
 !results/etap_dvs/sanity_diag/*.json
 results/etap_dvs/sanity_diag/*_stdout.txt
 
+# DVS single_task — md/json в git, npy/pt — в gitignored
+!results/etap_dvs/single_task/
+!results/etap_dvs/single_task/*.md
+!results/etap_dvs/single_task/*.json
+results/etap_dvs/single_task/*_stdout.txt
+results/etap_dvs/single_task/repr/
+results/etap_dvs/single_task/ckpt/
+
+# DVS polarity_test
+!results/etap_dvs/polarity_test/
+!results/etap_dvs/polarity_test/*.md
+!results/etap_dvs/polarity_test/*.json
+results/etap_dvs/polarity_test/*_stdout.txt
+results/etap_dvs/polarity_test/repr/
+
 # pytest
 .pytest_cache/
 
