@@ -1,0 +1,324 @@
+{
+  "metadata": {
+    "task": "etap_5.1_tau_sweep",
+    "seed": 42,
+    "tau_rise_ms": 500,
+    "tau_values_ms": [
+      500,
+      1000,
+      2000,
+      4000,
+      8000
+    ],
+    "silence_durations_s": [
+      3,
+      6,
+      10
+    ],
+    "gap_form": "linear_denom",
+    "n_runs_total": 20,
+    "total_wall_time_s": 11099.59
+  },
+  "results": [
+    {
+      "tau_decay_ms": 500,
+      "canonical": {
+        "e_rate_hz": 21.6734375,
+        "i_rate_hz": 29.262109375,
+        "ca_max": 0.6053493022918701,
+        "a_astro_mean_steady": 1.0,
+        "w_eff_max": 1.5007057189941406,
+        "interference_A_to_B": 0.9996511936187744,
+        "tau_decay_ms_used": 500.0,
+        "tau_rise_ms_used": 500.0,
+        "n_steps": 400000,
+        "dt_ms": 0.1,
+        "wall_time_s": 634.84
+      },
+      "a_test": {
+        "silence_3s": {
+          "time_to_90pct_weff_phase3_ms": 5588.6,
+          "threshold_reached": true,
+          "w_eff_max_in_phase3": 1.500545620918274,
+          "a_astro_at_onset_phase3": 0.22937218844890594,
+          "a_astro_theoretical": 0.0024787521766663585,
+          "e_rate_phase_3_first_2s_hz": 19.126953125,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.0644565217391304,
+          "tau_decay_ms_used": 500.0,
+          "wall_time_s": 455.69
+        },
+        "silence_6s": {
+          "time_to_90pct_weff_phase3_ms": 7752.400000000001,
+          "threshold_reached": true,
+          "w_eff_max_in_phase3": 1.499781847000122,
+          "a_astro_at_onset_phase3": 0.001470664981752634,
+          "a_astro_theoretical": 6.14421235332821e-06,
+          "e_rate_phase_3_first_2s_hz": 18.173828125,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.0114130434782609,
+          "tau_decay_ms_used": 500.0,
+          "wall_time_s": 500.12
+        },
+        "silence_10s": {
+          "time_to_90pct_weff_phase3_ms": 8291.7,
+          "threshold_reached": true,
+          "w_eff_max_in_phase3": 1.4980754852294922,
+          "a_astro_at_onset_phase3": 8.970362159743672e-07,
+          "a_astro_theoretical": 2.061153622438558e-09,
+          "e_rate_phase_3_first_2s_hz": 18.166015625,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.0109782608695652,
+          "tau_decay_ms_used": 500.0,
+          "wall_time_s": 573.03
+        }
+      },
+      "derived": {
+        "tau_decay_emp_36_ms": 594.1027820025515,
+        "tau_decay_emp_610_ms": 540.3850710830883,
+        "tau_decay_emp_mean_ms": 567.24392654282,
+        "relative_error_pct": 13.448785308563993
+      }
+    },
+    {
+      "tau_decay_ms": 1000,
+      "canonical": {
+        "e_rate_hz": 21.51513671875,
+        "i_rate_hz": 29.083203125,
+        "ca_max": 0.6098197102546692,
+        "a_astro_mean_steady": 0.9997023940086365,
+        "w_eff_max": 1.500411868095398,
+        "interference_A_to_B": 0.9876271486282349,
+        "tau_decay_ms_used": 1000.0,
+        "tau_rise_ms_used": 500.0,
+        "n_steps": 400000,
+        "dt_ms": 0.1,
+        "wall_time_s": 655.18
+      },
+      "a_test": {
+        "silence_3s": {
+          "time_to_90pct_weff_phase3_ms": 6494.400000000001,
+          "threshold_reached": true,
+          "w_eff_max_in_phase3": 1.4990136623382568,
+          "a_astro_at_onset_phase3": 0.37487608194351196,
+          "a_astro_theoretical": 0.049787068367863944,
+          "e_rate_phase_3_first_2s_hz": 20.47265625,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.1393478260869565,
+          "tau_decay_ms_used": 1000.0,
+          "wall_time_s": 464.33
+        },
+        "silence_6s": {
+          "time_to_90pct_weff_phase3_ms": 9107.1,
+          "threshold_reached": true,
+          "w_eff_max_in_phase3": 1.479658603668213,
+          "a_astro_at_onset_phase3": 0.020769650116562843,
+          "a_astro_theoretical": 0.0024787521766663585,
+          "e_rate_phase_3_first_2s_hz": 18.271484375,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.0168478260869565,
+          "tau_decay_ms_used": 1000.0,
+          "wall_time_s": 507.19
+        },
+        "silence_10s": {
+          "time_to_90pct_weff_phase3_ms": 9721.9,
+          "threshold_reached": true,
+          "w_eff_max_in_phase3": 1.4621045589447021,
+          "a_astro_at_onset_phase3": 0.00038199860136955976,
+          "a_astro_theoretical": 4.5399929762484854e-05,
+          "e_rate_phase_3_first_2s_hz": 18.126953125,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.0088043478260869,
+          "tau_decay_ms_used": 1000.0,
+          "wall_time_s": 576.74
+        }
+      },
+      "derived": {
+        "tau_decay_emp_36_ms": 1036.9490055684416,
+        "tau_decay_emp_610_ms": 1001.0433063915403,
+        "tau_decay_emp_mean_ms": 1018.996155979991,
+        "relative_error_pct": 1.8996155979991045
+      }
+    },
+    {
+      "tau_decay_ms": 2000,
+      "canonical": {
+        "e_rate_hz": 21.0294921875,
+        "i_rate_hz": 28.32265625,
+        "ca_max": 0.6065007448196411,
+        "a_astro_mean_steady": 0.9994040727615356,
+        "w_eff_max": 1.5000832080841064,
+        "interference_A_to_B": 0.8990502953529358,
+        "tau_decay_ms_used": 2000.0,
+        "tau_rise_ms_used": 500.0,
+        "n_steps": 400000,
+        "dt_ms": 0.1,
+        "wall_time_s": 651.78
+      },
+      "a_test": {
+        "silence_3s": {
+          "time_to_90pct_weff_phase3_ms": 8505.0,
+          "threshold_reached": true,
+          "w_eff_max_in_phase3": 1.476611614227295,
+          "a_astro_at_onset_phase3": 0.4981231093406677,
+          "a_astro_theoretical": 0.22313016014842982,
+          "e_rate_phase_3_first_2s_hz": 22.587890625,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.2570652173913044,
+          "tau_decay_ms_used": 2000.0,
+          "wall_time_s": 457.65
+        },
+        "silence_6s": {
+          "time_to_90pct_weff_phase3_ms": null,
+          "threshold_reached": false,
+          "w_eff_max_in_phase3": 1.3851852416992188,
+          "a_astro_at_onset_phase3": 0.11317108571529388,
+          "a_astro_theoretical": 0.049787068367863944,
+          "e_rate_phase_3_first_2s_hz": 19.1171875,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.0639130434782609,
+          "tau_decay_ms_used": 2000.0,
+          "wall_time_s": 524.78
+        },
+        "silence_10s": {
+          "time_to_90pct_weff_phase3_ms": null,
+          "threshold_reached": false,
+          "w_eff_max_in_phase3": 1.3145849704742432,
+          "a_astro_at_onset_phase3": 0.01531032845377922,
+          "a_astro_theoretical": 0.006737946999085467,
+          "e_rate_phase_3_first_2s_hz": 18.322265625,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.0196739130434782,
+          "tau_decay_ms_used": 2000.0,
+          "wall_time_s": 572.01
+        }
+      },
+      "derived": {
+        "tau_decay_emp_36_ms": 2024.3645125330245,
+        "tau_decay_emp_610_ms": 1999.6270259537791,
+        "tau_decay_emp_mean_ms": 2011.9957692434018,
+        "relative_error_pct": 0.5997884621700905
+      }
+    },
+    {
+      "tau_decay_ms": 4000,
+      "canonical": {
+        "e_rate_hz": 20.20078125,
+        "i_rate_hz": 27.117578125,
+        "ca_max": 0.5990258455276489,
+        "a_astro_mean_steady": 0.9945704936981201,
+        "w_eff_max": 1.4989687204360962,
+        "interference_A_to_B": 0.6861705780029297,
+        "tau_decay_ms_used": 4000.0,
+        "tau_rise_ms_used": 500.0,
+        "n_steps": 400000,
+        "dt_ms": 0.1,
+        "wall_time_s": 653.21
+      },
+      "a_test": {
+        "silence_3s": {
+          "time_to_90pct_weff_phase3_ms": null,
+          "threshold_reached": false,
+          "w_eff_max_in_phase3": 1.3809750080108643,
+          "a_astro_at_onset_phase3": 0.4873046875,
+          "a_astro_theoretical": 0.4723665527410147,
+          "e_rate_phase_3_first_2s_hz": 23.455078125,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.3053260869565217,
+          "tau_decay_ms_used": 4000.0,
+          "wall_time_s": 460.58
+        },
+        "silence_6s": {
+          "time_to_90pct_weff_phase3_ms": null,
+          "threshold_reached": false,
+          "w_eff_max_in_phase3": 1.250511884689331,
+          "a_astro_at_onset_phase3": 0.23137266933918,
+          "a_astro_theoretical": 0.22313016014842982,
+          "e_rate_phase_3_first_2s_hz": 20.626953125,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.1479347826086956,
+          "tau_decay_ms_used": 4000.0,
+          "wall_time_s": 507.14
+        },
+        "silence_10s": {
+          "time_to_90pct_weff_phase3_ms": null,
+          "threshold_reached": false,
+          "w_eff_max_in_phase3": 1.1285252571105957,
+          "a_astro_at_onset_phase3": 0.08520340919494629,
+          "a_astro_theoretical": 0.0820849986238988,
+          "e_rate_phase_3_first_2s_hz": 19.1015625,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.0630434782608695,
+          "tau_decay_ms_used": 4000.0,
+          "wall_time_s": 572.24
+        }
+      },
+      "derived": {
+        "tau_decay_emp_36_ms": 4027.6031979590543,
+        "tau_decay_emp_610_ms": 4004.051095914905,
+        "tau_decay_emp_mean_ms": 4015.8271469369797,
+        "relative_error_pct": 0.3956786734244929
+      }
+    },
+    {
+      "tau_decay_ms": 8000,
+      "canonical": {
+        "e_rate_hz": 18.77744140625,
+        "i_rate_hz": 25.17421875,
+        "ca_max": 0.5785725712776184,
+        "a_astro_mean_steady": 0.9275736808776855,
+        "w_eff_max": 1.4597249031066895,
+        "interference_A_to_B": 0.43692997097969055,
+        "tau_decay_ms_used": 8000.0,
+        "tau_rise_ms_used": 500.0,
+        "n_steps": 400000,
+        "dt_ms": 0.1,
+        "wall_time_s": 663.5
+      },
+      "a_test": {
+        "silence_3s": {
+          "time_to_90pct_weff_phase3_ms": null,
+          "threshold_reached": false,
+          "w_eff_max_in_phase3": 1.190009593963623,
+          "a_astro_at_onset_phase3": 0.3584241271018982,
+          "a_astro_theoretical": 0.6872892787909722,
+          "e_rate_phase_3_first_2s_hz": 22.6796875,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.2621739130434784,
+          "tau_decay_ms_used": 8000.0,
+          "wall_time_s": 459.08
+        },
+        "silence_6s": {
+          "time_to_90pct_weff_phase3_ms": null,
+          "threshold_reached": false,
+          "w_eff_max_in_phase3": 1.0784916877746582,
+          "a_astro_at_onset_phase3": 0.2466130405664444,
+          "a_astro_theoretical": 0.4723665527410147,
+          "e_rate_phase_3_first_2s_hz": 21.146484375,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.1768478260869566,
+          "tau_decay_ms_used": 8000.0,
+          "wall_time_s": 529.16
+        },
+        "silence_10s": {
+          "time_to_90pct_weff_phase3_ms": null,
+          "threshold_reached": false,
+          "w_eff_max_in_phase3": 0.9811286926269531,
+          "a_astro_at_onset_phase3": 0.14947699010372162,
+          "a_astro_theoretical": 0.2865047968601901,
+          "e_rate_phase_3_first_2s_hz": 20.013671875,
+          "e_rate_phase_1_first_2s_hz": 17.96875,
+          "e_rate_ratio": 1.113804347826087,
+          "tau_decay_ms_used": 8000.0,
+          "wall_time_s": 607.88
+        }
+      },
+      "derived": {
+        "tau_decay_emp_36_ms": 8023.610233277871,
+        "tau_decay_emp_610_ms": 7989.166655656989,
+        "tau_decay_emp_mean_ms": 8006.3884444674295,
+        "relative_error_pct": 0.07985555584286885
+      }
+    }
+  ]
+}

@@ -10,6 +10,15 @@ simulation:
   duration: 500.0    # мс — длительность одного прогона
   seed: 42           # фиксированный seed для воспроизводимости
 
+# --- Система мониторинга (Этап 1.5) ---
+# По умолчанию выключено — нулевой overhead.
+monitoring:
+  enabled: false
+  buffer_size: 1000
+  record_voltage: true
+  record_isi: true
+  snapshot_path: null
+
 # --- Архитектура сети ---
 architecture:
   n_excitatory: 256       # возбуждающие нейроны (~80%)
@@ -70,6 +79,18 @@ astrocytes:
     g_gap: 0.05       # проводимость щелевого контакта
     dynamic_gap: false    # переключатель: false = старая модель, true = новая
     k_half: 0.1           # константа полунасыщения для динамических gap junctions
+    # Этап 6: функциональная форма g_eff(Ca²⁺) при dynamic_gap=true.
+    # См. configs/baseline.yaml для описания вариантов.
+    gap_form: "linear_denom"
+
+# --- mGluR-кинетика (Этап 5) ---
+# По умолчанию выключено в default-конфиге для обратной совместимости со
+# стендами НИР (experiments/param_sweep*.py и др.), которые читают этот
+# конфиг. Включается явно в baseline.yaml для canonical-эксперимента.
+mgluR:
+  use_mgluR: false
+  tau_rise_ms: 500.0
+  tau_decay_ms: 2000.0
 
 # --- STDP ---
 stdp:

@@ -1,12 +1,35 @@
-"""Эксперимент 5.2 v2: ACM-SNN vs SNN — переключение паттернов."""
+"""Канонический эксперимент 5.2v3: ACM-SNN vs SNN baseline.
+
+Сценарий A→B→A→silence (по 10 сек, Пуассон 50 Гц, seed=42), конфиг —
+`configs/baseline.yaml`. Из скрипта экспортируется функция
+`run_canonical(seed=42) -> dict`, используемая регрессионным тестом.
+
+При запуске как `python experiments/acm_vs_snn.py` — также строит графики
+и сохраняет `baseline_metrics.json` в корне репозитория.
+"""
+
+import copy
+import hashlib
+import json
+import platform
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 import torch
-import yaml
-import copy
-import matplotlib.pyplot as plt
-import numpy as np
-from pathlib import Path
+
 from network.acm_snn import ACMSNNNetwork
+from utils.config import load_config
+from utils.device import resolve_device
+
+BASELINE_CFG = ROOT / "configs" / "baseline.yaml"
+BASELINE_JSON = ROOT / "baseline_metrics.json"
+RESULTS_DIR = ROOT / "results"
 
 
 def generate_switching_input(n_steps, n_input, dt, stim_steps_per_pattern):
@@ -23,332 +46,325 @@ def generate_switching_input(n_steps, n_input, dt, stim_steps_per_pattern):
         phase = t // stim_steps_per_pattern
 
         if phase == 0 or phase == 2:
-            # Паттерн A: нейроны 0–31
             input_spikes[t, :32] = (torch.rand(32) < p_pattern).float()
-            # Лёгкий шум на остальных
             input_spikes[t, 32:] = (torch.rand(32) < p_noise).float()
         elif phase == 1:
-            # Паттерн B: нейроны 32–63
             input_spikes[t, 32:] = (torch.rand(32) < p_pattern).float()
-            # Лёгкий шум на первых
             input_spikes[t, :32] = (torch.rand(32) < p_noise).float()
         # phase >= 3: тишина
 
     return input_spikes
 
 
-def run_experiment(config, input_spikes, label):
+def run_one_network(config, input_spikes, device=None):
+    """Создать сеть из конфига, прогнать вход, вернуть (history, network).
+
+    Если задан `device`, сеть и входы переезжают на это устройство перед
+    прогоном; постобработка (за пределами этой функции) остаётся на CPU.
+    """
     net = ACMSNNNetwork(config)
-    dt = config["simulation"]["dt"]
-    n_exc = config["architecture"]["n_excitatory"]
-    n_inh = config["architecture"]["n_inhibitory"]
-
+    if device is not None:
+        net = net.to(device)
+        input_spikes = input_spikes.to(device)
     history = net.run(input_spikes, learn=True)
+    return history, net
 
-    n_steps = input_spikes.shape[0]
+
+def compute_metrics(history, net, n_exc, n_inh, n_steps, dt):
+    """Собрать набор baseline-метрик (только пост-обработка тензоров)."""
     duration_s = n_steps * dt / 1000
 
     exc_total = history["exc_spikes"].sum().item()
     inh_total = history["inh_spikes"].sum().item()
 
-    metrics = {
-        "label": label,
-        "e_rate": exc_total / (n_exc * duration_s),
-        "i_rate": inh_total / (n_inh * duration_s),
-        "ca_max": history["ca"].max().item(),
-        "w_eff_start": history["w_eff_mean"][0],
-        "w_eff_end": history["w_eff_mean"][-1],
-        "w_base_end": net.syn_exc_exc.w_base.mean().item(),
-        "w_base_tensor": net.syn_exc_exc.w_base.detach().clone(),
-        "domain_map": net.astrocytes.domain_map.clone(),
+    ca = history["ca"]  # (n_steps, n_astro)
+    ca_per_t = ca.mean(dim=1)
+    ca_max = ca_per_t.max().item()
+
+    steady_start = int(25000.0 / dt)
+    steady_end = int(30000.0 / dt)
+    ca_mean_steady = ca[steady_start:steady_end].mean().item()
+
+    w_eff_history = torch.tensor(history["w_eff_mean"], dtype=torch.float64)
+    w_eff_min = w_eff_history.min().item()
+    w_eff_max = w_eff_history.max().item()
+
+    mask = net.syn_exc_exc.mask.bool()
+    w_base_active = net.syn_exc_exc.w_base[mask]
+    w_base_mean = w_base_active.mean().item()
+    w_base_std = w_base_active.std(unbiased=True).item()
+
+    return {
+        "e_rate_hz": exc_total / (n_exc * duration_s),
+        "i_rate_hz": inh_total / (n_inh * duration_s),
+        "ca_max": ca_max,
+        "ca_mean_steady": ca_mean_steady,
+        "w_eff_min": w_eff_min,
+        "w_eff_max": w_eff_max,
+        "w_eff_amplitude": w_eff_max - w_eff_min,
+        "w_base_mean": w_base_mean,
+        "w_base_std": w_base_std,
     }
 
-    print(f"\n  [{label}]")
-    print(f"  E rate:     {metrics['e_rate']:.1f} Гц")
-    print(f"  I rate:     {metrics['i_rate']:.1f} Гц")
-    print(f"  Ca²⁺ max:   {metrics['ca_max']:.4f}")
-    print(f"  w_eff:      {metrics['w_eff_start']:.4f} → {metrics['w_eff_end']:.4f}")
-    print(f"  w_base:     {metrics['w_base_end']:.6f}")
 
-    return history, metrics, net
+def run_canonical(seed=42, _return_history=False, device=None):
+    """Прогнать канонический baseline-эксперимент.
 
+    Parameters
+    ----------
+    seed : int
+        Начальный seed для всех источников рандома.
+    _return_history : bool
+        Если True — дополнительно вернуть `history` обеих сетей и сами сети
+        (используется при построении графиков в main()).
+    device : str or None
+        Если задан ('cpu' или 'cuda') — override `runtime.device` в конфиге.
+        Если None (default) — используется значение из конфига как было.
+        Аддитивно: при device=None поведение не меняется.
 
-def compute_domain_rates(exc_spikes, domain_map, n_astrocytes, dt, window_ms=500):
-    """Частота спайков по доменам по времени."""
-    n_steps = exc_spikes.shape[0]
-    window = int(window_ms / dt)
-    n_windows = n_steps // window
+    Returns
+    -------
+    dict
+        {
+          "acm_snn":      {e_rate_hz, i_rate_hz, ca_max, ca_mean_steady,
+                           w_eff_min, w_eff_max, w_eff_amplitude,
+                           w_base_mean, w_base_std},
+          "snn_baseline": {... те же поля ...},
+          "wall_time_seconds": float,
+        }
+    """
+    config = load_config(BASELINE_CFG)
+    dt = config["simulation"]["dt"]
+    n_input = config["architecture"]["n_input"]
+    n_exc = config["architecture"]["n_excitatory"]
+    n_inh = config["architecture"]["n_inhibitory"]
 
-    domain_rates = torch.zeros(n_windows, n_astrocytes)
-    for w in range(n_windows):
-        chunk = exc_spikes[w * window:(w + 1) * window]  # (window, n_exc)
-        total_spikes = chunk.sum(dim=0)  # (n_exc,)
-        for d in range(n_astrocytes):
-            mask = (domain_map == d)
-            n_neurons = mask.sum().item()
-            if n_neurons > 0:
-                domain_rates[w, d] = total_spikes[mask].sum() / (n_neurons * window_ms / 1000)
+    # device-override: если передан явный device, перезаписать
+    # runtime.device в локальной копии конфига до resolve_device.
+    if device is not None:
+        config.setdefault("runtime", {})["device"] = device
 
-    return domain_rates
+    device = resolve_device(config.get("runtime", {}).get("device", "auto"))
+    print(f"[INFO] Using device: {device}")
 
-
-def main():
-    print("=" * 60)
-    print("ЭКСПЕРИМЕНТ 5.2 v3: ACM-SNN vs SNN (переключение паттернов), Dynamic Gap, Сигмоида")
-    print("=" * 60)
-
-    config_path = Path("../configs/default_config2.yaml")
-    with open(config_path, "r", encoding="utf-8") as f:
-        base_config = yaml.safe_load(f)
-    base_config["_override_input_conn_prob"] = 0.8
-    base_config["astrocytes"]["use_sigmoid"] = True
-    dt = base_config["simulation"]["dt"]
-    n_input = base_config["architecture"]["n_input"]
-    n_exc = base_config["architecture"]["n_excitatory"]
-
-    # 10 сек на фазу × 4 фазы = 40 сек
     duration_ms = 40000.0
     n_steps = int(duration_ms / dt)
     stim_steps = int(10000.0 / dt)
 
-    torch.manual_seed(42)
+    # Шаг 1: один и тот же входной поток для обеих сетей
+    torch.manual_seed(seed)
     input_spikes = generate_switching_input(n_steps, n_input, dt, stim_steps)
 
-    print(f"Сценарий: A(0–10с) → B(10–20с) → A(20–30с) → тишина(30–40с)")
-    print(f"Паттерн A: нейроны 0–31,  Паттерн B: нейроны 32–63")
-    print(f"Входных спайков: {input_spikes.sum().item():.0f}")
+    t_start = time.perf_counter()
 
-    # === ACM-SNN ===
-    print("\n--- ACM-SNN (gamma=2.0) ---")
-    torch.manual_seed(42)
-    cfg_acm = copy.deepcopy(base_config)
-    cfg_acm["astrocytes"]["gamma"] = 2.0
-    cfg_acm["astrocytes"]["gap_junction"]["dynamic_gap"] = True
-    hist_acm, met_acm, net_acm = run_experiment(cfg_acm, input_spikes, "ACM-SNN")
+    # Шаг 2: ACM-SNN (gamma из конфига = 2.0)
+    cfg_acm = copy.deepcopy(config)
+    torch.manual_seed(seed)
+    hist_acm, net_acm = run_one_network(cfg_acm, input_spikes, device=device)
+    metrics_acm = compute_metrics(hist_acm, net_acm, n_exc, n_inh, n_steps, dt)
 
-    # === SNN baseline ===
-    print("\n--- SNN baseline (gamma=0.0) ---")
-    torch.manual_seed(42)
-    cfg_snn = copy.deepcopy(base_config)
+    # Шаг 3: SNN baseline (единственное отличие — gamma=0)
+    cfg_snn = copy.deepcopy(config)
     cfg_snn["astrocytes"]["gamma"] = 0.0
-    cfg_snn["astrocytes"]["gap_junction"]["dynamic_gap"] = True
-    hist_snn, met_snn, net_snn = run_experiment(cfg_snn, input_spikes, "SNN baseline")
+    torch.manual_seed(seed)
+    hist_snn, net_snn = run_one_network(cfg_snn, input_spikes, device=device)
+    metrics_snn = compute_metrics(hist_snn, net_snn, n_exc, n_inh, n_steps, dt)
 
-    # === Частота по доменам ===
-    n_astro = net_acm.astrocytes.n_astrocytes
-    domain_map = met_acm["domain_map"]
-    domain_rates_acm = compute_domain_rates(hist_acm["exc_spikes"], domain_map, n_astro, dt)
-    domain_rates_snn = compute_domain_rates(hist_snn["exc_spikes"], domain_map, n_astro, dt)
+    t_end = time.perf_counter()
 
-    # === ВИЗУАЛИЗАЦИЯ 1: Основное сравнение (5 строк × 2 столбца) ===
+    result = {
+        "acm_snn": metrics_acm,
+        "snn_baseline": metrics_snn,
+        "wall_time_seconds": round(t_end - t_start, 3),
+    }
+
+    if _return_history:
+        result["_extra"] = {
+            "hist_acm": hist_acm,
+            "hist_snn": hist_snn,
+            "net_acm": net_acm,
+            "net_snn": net_snn,
+            "input_spikes": input_spikes,
+            "n_steps": n_steps,
+            "dt": dt,
+        }
+
+    return result
+
+
+def _file_sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _git_sha():
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=str(ROOT), text=True
+        ).strip()
+    except Exception:
+        return "unknown"
+
+
+def save_baseline_json(result, out_path=BASELINE_JSON):
+    """Сериализовать результат `run_canonical` в baseline_metrics.json."""
+    baseline = {
+        "experiment": "baseline_v1_acm_vs_snn",
+        "scenario": "pattern_A_10s -> pattern_B_10s -> pattern_A_10s -> silence_10s",
+        "input_type": "poisson_50Hz",
+        "config_path": "configs/baseline.yaml",
+        "config_sha256": _file_sha256(BASELINE_CFG),
+        "git_commit": _git_sha(),
+        "python_version": sys.version.split()[0],
+        "torch_version": torch.__version__,
+        "platform": platform.platform(),
+        "seed": 42,
+        "duration_ms": 40000,
+        "n_steps": 400000,
+        "wall_time_seconds": result["wall_time_seconds"],
+        "metrics": {
+            "acm_snn": result["acm_snn"],
+            "snn_baseline": result["snn_baseline"],
+        },
+    }
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(baseline, f, indent=2, ensure_ascii=False)
+    return out_path
+
+
+def _print_summary(result):
+    print("\n" + "=" * 60)
+    print("BASELINE METRICS — ACM-SNN vs SNN")
+    print("=" * 60)
+    fmt = lambda v: f"{v:>12.6f}" if isinstance(v, float) else f"{v:>12}"
+    keys = list(result["acm_snn"].keys())
+    print(f"{'metric':<22}{'ACM-SNN':>14}{'SNN baseline':>16}")
+    print("-" * 52)
+    for k in keys:
+        a = result["acm_snn"][k]
+        s = result["snn_baseline"][k]
+        print(f"{k:<22}{fmt(a)}{fmt(s)}")
+    print(f"\nwall_time_seconds: {result['wall_time_seconds']}")
+
+
+def main():
+    """Прогон + сохранение JSON + графики (только при запуске как __main__)."""
+    print("=" * 60)
+    print("CANONICAL BASELINE EXPERIMENT (acm_vs_snn, configs/baseline.yaml)")
+    print("=" * 60)
+
+    result = run_canonical(seed=42, _return_history=True)
+    _print_summary(result)
+
+    out = save_baseline_json(result)
+    print(f"\nSaved baseline metrics to: {out}")
+
+    # Графики только при __main__-запуске. Если каталога results/ нет —
+    # создаём (он gitignored, поэтому в индексе не появится).
+    RESULTS_DIR.mkdir(exist_ok=True)
+    extra = result["_extra"]
+    _plot_all(extra)
+
+
+def _plot_all(extra):
+    """Полный набор графиков из исходного скрипта (визуализация только)."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    hist_acm = extra["hist_acm"]
+    hist_snn = extra["hist_snn"]
+    net_acm = extra["net_acm"]
+    net_snn = extra["net_snn"]
+    n_steps = extra["n_steps"]
+    dt = extra["dt"]
+    n_exc = net_acm.exc_neurons.n_neurons
+    duration_ms = n_steps * dt
+
     time_ms = [t * dt for t in range(n_steps)]
     phase_lines = [10000, 20000, 30000]
-    phase_labels = ['A', 'B', 'A', '∅']
 
-    # === ГРАФИК 1: Raster plots ===
+    # Raster plots
     fig1, axes1 = plt.subplots(1, 2, figsize=(16, 4))
-    fig1.suptitle('Raster plot: ACM-SNN vs SNN baseline', fontsize=14)
-
+    fig1.suptitle("Raster plot: ACM-SNN vs SNN baseline", fontsize=14)
     for col, (hist, label) in enumerate([
         (hist_acm, "ACM-SNN (γ=2.0)"), (hist_snn, "SNN baseline (γ=0.0)")
     ]):
         sp_t, sp_id = torch.where(hist["exc_spikes"] > 0)
-        axes1[col].scatter(sp_t.numpy() * dt, sp_id.numpy(),
-                           s=0.3, color='#0F6E56', marker='|', linewidths=0.2)
-        axes1[col].set_ylabel('Нейрон E')
+        axes1[col].scatter(sp_t.cpu().numpy() * dt, sp_id.cpu().numpy(),
+                           s=0.3, color="#0F6E56", marker="|", linewidths=0.2)
+        axes1[col].set_ylabel("Нейрон E")
         axes1[col].set_title(label)
         axes1[col].set_ylim(-1, n_exc)
-        axes1[col].set_xlabel('Время (мс)')
+        axes1[col].set_xlabel("Время (мс)")
         for pl in phase_lines:
-            axes1[col].axvline(x=pl, color='gray', linestyle='--', linewidth=0.5)
-
+            axes1[col].axvline(x=pl, color="gray", linestyle="--", linewidth=0.5)
     plt.tight_layout()
-    plt.savefig('../results/exp52_raster.png', dpi=150)
-    plt.show()
+    plt.savefig(RESULTS_DIR / "exp52_raster.png", dpi=150)
+    plt.close(fig1)
 
-    # === ГРАФИК 2: Ca²⁺ ===
+    # Ca²⁺
     fig2, axes2 = plt.subplots(1, 2, figsize=(16, 4))
-    fig2.suptitle('Кальциевая динамика: ACM-SNN vs SNN baseline', fontsize=14)
-
+    fig2.suptitle("Кальциевая динамика: ACM-SNN vs SNN baseline", fontsize=14)
     for col, (hist, label, color) in enumerate([
-        (hist_acm, "ACM-SNN (γ=2.0)", '#534AB7'),
-        (hist_snn, "SNN baseline (γ=0.0)", '#888780'),
+        (hist_acm, "ACM-SNN (γ=2.0)", "#534AB7"),
+        (hist_snn, "SNN baseline (γ=0.0)", "#888780"),
     ]):
         ca = hist["ca"]
         for i in range(ca.shape[1]):
-            axes2[col].plot(time_ms, ca[:, i].numpy(), linewidth=0.8,
+            axes2[col].plot(time_ms, ca[:, i].cpu().numpy(), linewidth=0.8,
                             alpha=0.6, color=color)
-        axes2[col].axhline(y=0.3, color='#A32D2D', linestyle='--',
-                           linewidth=0.8, label='Порог')
-        axes2[col].set_ylabel('Ca²⁺')
+        axes2[col].axhline(y=0.3, color="#A32D2D", linestyle="--",
+                           linewidth=0.8, label="Порог")
+        axes2[col].set_ylabel("Ca²⁺")
         axes2[col].set_title(label)
-        axes2[col].set_xlabel('Время (мс)')
-        axes2[col].legend(loc='upper right')
+        axes2[col].set_xlabel("Время (мс)")
+        axes2[col].legend(loc="upper right")
         for pl in phase_lines:
-            axes2[col].axvline(x=pl, color='gray', linestyle='--', linewidth=0.5)
-
+            axes2[col].axvline(x=pl, color="gray", linestyle="--", linewidth=0.5)
     plt.tight_layout()
-    plt.savefig('../results/exp52_calcium.png', dpi=150)
-    plt.show()
+    plt.savefig(RESULTS_DIR / "exp52_calcium.png", dpi=150)
+    plt.close(fig2)
 
-    # === ГРАФИК 3: w_eff ===
+    # w_eff
     fig3, axes3 = plt.subplots(1, 2, figsize=(16, 4))
-    fig3.suptitle('Эффективные веса E→E: ACM-SNN vs SNN baseline', fontsize=14)
-
+    fig3.suptitle("Эффективные веса E→E: ACM-SNN vs SNN baseline", fontsize=14)
     for col, (hist, label, color) in enumerate([
-        (hist_acm, "ACM-SNN (γ=2.0)", '#534AB7'),
-        (hist_snn, "SNN baseline (γ=0.0)", '#888780'),
+        (hist_acm, "ACM-SNN (γ=2.0)", "#534AB7"),
+        (hist_snn, "SNN baseline (γ=0.0)", "#888780"),
     ]):
         axes3[col].plot(time_ms, hist["w_eff_mean"], color=color, linewidth=1.2)
-        axes3[col].set_ylabel('w_eff (среднее)')
+        axes3[col].set_ylabel("w_eff (среднее)")
         axes3[col].set_title(label)
-        axes3[col].set_xlabel('Время (мс)')
+        axes3[col].set_xlabel("Время (мс)")
         for pl in phase_lines:
-            axes3[col].axvline(x=pl, color='gray', linestyle='--', linewidth=0.5)
-
+            axes3[col].axvline(x=pl, color="gray", linestyle="--", linewidth=0.5)
     plt.tight_layout()
-    plt.savefig('../results/exp52_weff.png', dpi=150)
-    plt.show()
+    plt.savefig(RESULTS_DIR / "exp52_weff.png", dpi=150)
+    plt.close(fig3)
 
-    # === ГРАФИК 4: Частота E (скользящее среднее) ===
-    fig4, axes4 = plt.subplots(1, 2, figsize=(16, 4))
-    fig4.suptitle('Частота спайков E: ACM-SNN vs SNN baseline', fontsize=14)
-
-    window = 500
-    for col, (hist, label) in enumerate([
-        (hist_acm, "ACM-SNN (γ=2.0)"), (hist_snn, "SNN baseline (γ=0.0)")
-    ]):
-        exc_rate_t = hist["exc_spikes"].sum(dim=1).numpy()
-        if len(exc_rate_t) >= window:
-            kernel = torch.ones(window) / window
-            smooth = torch.nn.functional.conv1d(
-                torch.tensor(exc_rate_t).float().unsqueeze(0).unsqueeze(0),
-                kernel.unsqueeze(0).unsqueeze(0),
-                padding=window // 2
-            ).squeeze().numpy()[:n_steps]
-            axes4[col].plot(time_ms, smooth, color='#0F6E56', linewidth=1)
-        axes4[col].set_ylabel('Спайков/шаг')
-        axes4[col].set_title(label)
-        axes4[col].set_xlabel('Время (мс)')
-        for pl in phase_lines:
-            axes4[col].axvline(x=pl, color='gray', linestyle='--', linewidth=0.5)
-
-    plt.tight_layout()
-    plt.savefig('../results/exp52_firing_rate.png', dpi=150)
-    plt.show()
-
-    # === ГРАФИК 5: Heatmap частоты по доменам ===
-    fig5, axes5 = plt.subplots(1, 2, figsize=(16, 5))
-    fig5.suptitle('Частота спайков по доменам: ACM-SNN vs SNN baseline', fontsize=14)
-
-    for col, (dr, label) in enumerate([
-        (domain_rates_acm, "ACM-SNN (γ=2.0)"),
-        (domain_rates_snn, "SNN baseline (γ=0.0)"),
-    ]):
-        im = axes5[col].imshow(dr.T.numpy(), aspect='auto', cmap='viridis',
-                               extent=[0, duration_ms, n_astro - 0.5, -0.5],
-                               interpolation='nearest')
-        axes5[col].set_ylabel('Домен (астроцит)')
-        axes5[col].set_xlabel('Время (мс)')
-        axes5[col].set_title(label)
-        plt.colorbar(im, ax=axes5[col], label='Гц')
-        for pl in phase_lines:
-            axes5[col].axvline(x=pl, color='white', linestyle='--', linewidth=0.5)
-
-    plt.tight_layout()
-    plt.savefig('../results/exp52_domain_heatmap.png', dpi=150)
-    plt.show()
-
-    # === ГРАФИК 6: Гистограмма w_base ===
+    # Гистограмма w_base
     fig6, axes6 = plt.subplots(1, 2, figsize=(14, 5))
-    fig6.suptitle('Распределение базовых весов E→E после обучения', fontsize=14)
-
+    fig6.suptitle("Распределение базовых весов E→E после обучения", fontsize=14)
     mask_ee = net_acm.syn_exc_exc.mask.bool()
-    w_acm = met_acm["w_base_tensor"][mask_ee].numpy()
-    w_snn = met_snn["w_base_tensor"][mask_ee].numpy()
-
+    w_acm = net_acm.syn_exc_exc.w_base[mask_ee].cpu().numpy()
+    w_snn = net_snn.syn_exc_exc.w_base[mask_ee].cpu().numpy()
     w_lo = min(w_acm.min(), w_snn.min())
     w_hi = max(w_acm.max(), w_snn.max())
     bins = np.linspace(w_lo, w_hi, 60)
-
-    axes6[0].hist(w_acm, bins=bins, color='#534AB7', alpha=0.8,
-                  edgecolor='white', linewidth=0.3)
-    axes6[0].axvline(x=w_acm.mean(), color='#A32D2D', linestyle='--',
-                     linewidth=1.5, label=f'среднее: {w_acm.mean():.4f}')
-    axes6[0].set_xlabel('w_base');
-    axes6[0].set_ylabel('Кол-во связей')
-    axes6[0].set_title('ACM-SNN (γ=2.0)');
-    axes6[0].legend()
-
-    axes6[1].hist(w_snn, bins=bins, color='#888780', alpha=0.8,
-                  edgecolor='white', linewidth=0.3)
-    axes6[1].axvline(x=w_snn.mean(), color='#A32D2D', linestyle='--',
-                     linewidth=1.5, label=f'среднее: {w_snn.mean():.4f}')
-    axes6[1].set_xlabel('w_base');
-    axes6[1].set_ylabel('Кол-во связей')
-    axes6[1].set_title('SNN baseline (γ=0.0)');
-    axes6[1].legend()
-
-    y_max = max(axes6[0].get_ylim()[1], axes6[1].get_ylim()[1])
-    axes6[0].set_ylim(0, y_max);
-    axes6[1].set_ylim(0, y_max)
-
+    axes6[0].hist(w_acm, bins=bins, color="#534AB7", alpha=0.8,
+                  edgecolor="white", linewidth=0.3)
+    axes6[0].axvline(x=w_acm.mean(), color="#A32D2D", linestyle="--",
+                     linewidth=1.5, label=f"среднее: {w_acm.mean():.4f}")
+    axes6[0].set_xlabel("w_base"); axes6[0].set_ylabel("Кол-во связей")
+    axes6[0].set_title("ACM-SNN (γ=2.0)"); axes6[0].legend()
+    axes6[1].hist(w_snn, bins=bins, color="#888780", alpha=0.8,
+                  edgecolor="white", linewidth=0.3)
+    axes6[1].axvline(x=w_snn.mean(), color="#A32D2D", linestyle="--",
+                     linewidth=1.5, label=f"среднее: {w_snn.mean():.4f}")
+    axes6[1].set_xlabel("w_base"); axes6[1].set_ylabel("Кол-во связей")
+    axes6[1].set_title("SNN baseline (γ=0.0)"); axes6[1].legend()
     plt.tight_layout()
-    plt.savefig('../results/exp52_weight_histogram.png', dpi=150)
-    plt.show()
-
-    # === ГРАФИК 7: w_base по доменам ===
-    fig7, axes7 = plt.subplots(1, 2, figsize=(14, 5))
-    fig7.suptitle('Средний w_base по доменам астроцитов', fontsize=14)
-
-    for col, (met, net, label, color) in enumerate([
-        (met_acm, net_acm, "ACM-SNN (γ=2.0)", '#534AB7'),
-        (met_snn, net_snn, "SNN baseline (γ=0.0)", '#888780'),
-    ]):
-        w_tensor = met["w_base_tensor"]
-        domain_w = []
-        for d in range(n_astro):
-            neurons_in_domain = (domain_map == d)
-            w_domain = w_tensor[neurons_in_domain][:, neurons_in_domain]
-            mask_d = net.syn_exc_exc.mask[neurons_in_domain][:, neurons_in_domain].bool()
-            if mask_d.sum() > 0:
-                domain_w.append(w_domain[mask_d].mean().item())
-            else:
-                domain_w.append(0.0)
-
-        axes7[col].bar(range(n_astro), domain_w, color=color, alpha=0.8)
-        axes7[col].axhline(y=0.5, color='#A32D2D', linestyle='--',
-                           linewidth=0.8, label='Начальное (0.5)')
-        axes7[col].set_xlabel('Домен (астроцит)')
-        axes7[col].set_ylabel('Средний w_base')
-        axes7[col].set_title(label)
-        axes7[col].legend()
-
-    plt.tight_layout()
-    plt.savefig('../results/exp52_domain_weights.png', dpi=150)
-    plt.show()
-    # === Сводная таблица ===
-    print("\n" + "=" * 60)
-    print("СРАВНЕНИЕ ACM-SNN vs SNN")
-    print("=" * 60)
-    print(f"{'Метрика':<20} {'ACM-SNN':>15} {'SNN baseline':>15} {'Δ':>10}")
-    print("-" * 62)
-    for key, name in [
-        ("e_rate", "E rate (Гц)"),
-        ("i_rate", "I rate (Гц)"),
-        ("ca_max", "Ca²⁺ max"),
-        ("w_eff_end", "w_eff конец"),
-        ("w_base_end", "w_base конец"),
-    ]:
-        va = met_acm[key]; vs = met_snn[key]; d = va - vs
-        print(f"{name:<20} {va:>15.4f} {vs:>15.4f} {d:>+10.4f}")
-
-    print(f"\n  Статистика w_base:")
-    print(f"  {'':20} {'ACM-SNN':>12} {'SNN':>12}")
-    print(f"  {'Среднее':<20} {w_acm.mean():>12.6f} {w_snn.mean():>12.6f}")
-    print(f"  {'Стд. откл.':<20} {w_acm.std():>12.6f} {w_snn.std():>12.6f}")
-    print(f"  {'Минимум':<20} {w_acm.min():>12.6f} {w_snn.min():>12.6f}")
-    print(f"  {'Максимум':<20} {w_acm.max():>12.6f} {w_snn.max():>12.6f}")
+    plt.savefig(RESULTS_DIR / "exp52_weight_histogram.png", dpi=150)
+    plt.close(fig6)
 
 
 if __name__ == "__main__":

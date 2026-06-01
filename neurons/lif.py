@@ -69,37 +69,80 @@ class LIFNeuronLayer(nn.Module):
         self.v.fill_(self.v_rest)
         self.ref_counter.zero_()
 
+    def _allocate_state_buffers(self, shape: tuple[int, ...]) -> None:
+        """Перевыделить буферы v / ref_counter с заданным shape.
+
+        Используется при смене batched/unbatched режима и в set_batch_size.
+        Rebind через ``self.v = ...`` обновляет ``self._buffers['v']``
+        (см. ``nn.Module.__setattr__``), поэтому register_buffer-семантика
+        и поведение ``.to(device)`` сохраняются.
+        """
+        device = self.v.device
+        dtype = self.v.dtype
+        self.v = torch.full(shape, self.v_rest, device=device, dtype=dtype)
+        self.ref_counter = torch.zeros(shape, device=device, dtype=dtype)
+
+    def set_batch_size(self, batch_size: int) -> None:
+        """Расширить буферы до ``(batch_size, n_neurons)`` под batched режим.
+
+        Вызывается автоматически в forward при 2D-входе. Может быть вызван
+        внешним кодом перед явной серией batched-прогонов.
+        """
+        self._allocate_state_buffers(shape=(batch_size, self.n_neurons))
+
     def forward(self, i_syn: torch.Tensor) -> torch.Tensor:
         """Один шаг интегрирования LIF-динамики.
+
+        Принимает как 1D-вход ``(n_neurons,)`` (legacy API, бит-в-бит со
+        старым кодом), так и batched ``(B, n_neurons)``. При первом 2D-вызове
+        буферы автоматически расширяются до ``(B, n_neurons)`` через
+        ``set_batch_size(B)``. При обратном переходе к 1D-входу буферы
+        ужимаются назад в 1D (состояние сбрасывается к ``v_rest``).
 
         Parameters
         ----------
         i_syn : torch.Tensor
-            Суммарный синаптический ток, shape (n_neurons,).
+            Суммарный синаптический ток. Shape ``(n_neurons,)`` для legacy
+            API или ``(B, n_neurons)`` для batched.
 
         Returns
         -------
         torch.Tensor
-            Бинарный тензор спайков, shape (n_neurons,).
-            1.0 — нейрон сгенерировал спайк, 0.0 — нет.
+            Бинарный тензор спайков. Shape совпадает с shape входа.
         """
+        # --- Auto-promote / batched-resize ---
+        # 1D-вход → буферы 1D (бит-в-бит со старым кодом).
+        # 2D-вход → буферы (B, n_neurons).
+        was_1d = i_syn.dim() == 1
+        if was_1d:
+            if self.v.dim() != 1:
+                self._allocate_state_buffers(shape=(self.n_neurons,))
+        else:
+            B = i_syn.shape[0]
+            if self.v.dim() == 1 or self.v.shape[0] != B:
+                self.set_batch_size(B)
+
         # Шаг 1. Уменьшаем счётчик рефракторного периода
         self.ref_counter -= 1
 
         # Шаг 2. Кто сейчас активен? (Не в рефракторном периоде)
         active = (self.ref_counter <= 0).float()
 
-        # Шаг 3. Обновляем V по формуле Эйлера (только для активных)
+        # Шаг 3. Обновляем V по формуле Эйлера (только для активных).
+        # Все операции broadcast-совместимы: в 1D-режиме v/active/dv имеют
+        # shape (n,), в batched-режиме — (B, n).
         dv = (self.dt/self.tau_m)*(-(self.v - self.v_rest) + self.r_membrane*i_syn)
         self.v += dv*active
 
         # Шаг 4. Проверяем кто достиг порога
         spikes = (self.v >= self.v_threshold).float()
 
-        # Шаг 5. Сброс спайкнувших V к reset, счетчик к t_ref/dt
-        #        сброс в нуль        к сброшеным добавляем значение reset
-        self.v = self.v*(1-spikes) + self.v_reset*spikes
-        self.ref_counter = self.ref_counter*(1-spikes) + (self.t_ref/self.dt)*spikes
+        # Шаг 5. Сброс спайкнувших V к reset, счетчик к t_ref/dt.
+        # Этап 7/B1: in-place mul_/add_ вместо rebind ``self.v = ...``.
+        # Rebind в forward терял ссылки извне (history["exc_v"] копировал
+        # старый объект) и был несовместим с batched буферами.
+        self.v.mul_(1.0 - spikes).add_(self.v_reset * spikes)
+        self.ref_counter.mul_(1.0 - spikes).add_((self.t_ref / self.dt) * spikes)
 
         return spikes
 

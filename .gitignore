@@ -1,0 +1,117 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project artifacts
+results/*
+results_archive/
+*.h5
+*.png
+*.svg
+*.pt
+*.pth
+*.npz
+
+# Этап 5 — графики анализа mGluR для главы 3 ВКР.
+# Из общего правила results/* исключаем подкаталог (PNG для текста ВКР
+# должны быть в индексе git). HDF5-снапшоты по-прежнему gitignored.
+!results/etap_5_mgluR/
+!results/etap_5_mgluR/*.png
+!results/etap_5_mgluR/*.json
+!results/etap_5_mgluR/sweep_outputs/
+!results/etap_5_mgluR/sweep_outputs/*.json
+results/etap_5_mgluR/*.h5
+
+# Этап 5 A_test — графики и численные результаты для главы 3 ВКР.
+!results/etap_5_a_test/
+!results/etap_5_a_test/*.png
+!results/etap_5_a_test/*.json
+results/etap_5_a_test/*.h5
+
+# Этап 6 dynamic gap junctions — анализ и графики для главы 4 ВКР.
+# HDF5-истории не в git (слишком тяжёлые), JSON и PNG — в git.
+!results/etap_6_dyn_gap/
+!results/etap_6_dyn_gap/*.png
+!results/etap_6_dyn_gap/*.json
+results/etap_6_dyn_gap/*.h5
+
+# Этап 8 SNAN-разведка — markdown-отчёты, JSON и PNG в git
+# (.pt/.h5 остаются local). Соответствует §P.2 PATCH к TASK_etap_8_recon.md
+# и §R.6 PATCH_P3_final.md (6 коммутов с трассировкой через JSON+PNG).
+!results/etap_8_recon/
+!results/etap_8_recon/*.md
+!results/etap_8_recon/*.json
+!results/etap_8_recon/*.png
+!results/etap_8_recon.json
+
+# Этап 8 part B — то же правило для results/etap_8_impl/.
+!results/etap_8_impl/
+!results/etap_8_impl/*.md
+!results/etap_8_impl/*.json
+!results/etap_8_impl/*.png
+
+# MNIST raw data (Этап 9 CL)
+data/mnist_raw/
+
+# DVS Gesture raw + converted (Этап 10 DVS)
+data/DvsGesture/
+data/dvs_npz/
+
+# DVS recon: разрешаем summary, отчёты и JSON в git, но не stdout-логи
+!results/etap_dvs/
+!results/etap_dvs/recon/
+!results/etap_dvs/recon/*.md
+!results/etap_dvs/recon/*.json
+results/etap_dvs/recon/*_stdout.txt
+
+# DVS gate dt — те же правила
+!results/etap_dvs/gate_dt/
+!results/etap_dvs/gate_dt/*.md
+!results/etap_dvs/gate_dt/*.json
+results/etap_dvs/gate_dt/*_stdout.txt
+
+# DVS sanity_diag — те же правила
+!results/etap_dvs/sanity_diag/
+!results/etap_dvs/sanity_diag/*.md
+!results/etap_dvs/sanity_diag/*.json
+results/etap_dvs/sanity_diag/*_stdout.txt
+
+# DVS single_task — md/json в git, npy/pt — в gitignored
+!results/etap_dvs/single_task/
+!results/etap_dvs/single_task/*.md
+!results/etap_dvs/single_task/*.json
+results/etap_dvs/single_task/*_stdout.txt
+results/etap_dvs/single_task/repr/
+results/etap_dvs/single_task/ckpt/
+
+# DVS polarity_test
+!results/etap_dvs/polarity_test/
+!results/etap_dvs/polarity_test/*.md
+!results/etap_dvs/polarity_test/*.json
+results/etap_dvs/polarity_test/*_stdout.txt
+results/etap_dvs/polarity_test/repr/
+
+# pytest
+.pytest_cache/
+
+# Build
+*.egg-info/
+build/
+dist/
+
+# Claude
+.claude/

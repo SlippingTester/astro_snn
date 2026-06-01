@@ -1,6 +1,11 @@
-torch>=2.0.0
+# torch: cu128 wheels are required for Blackwell (RTX 5060 Ti, sm_120).
+# These wheels are hosted on the PyTorch index, not on PyPI.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
 numpy>=1.24.0
 matplotlib>=3.7.0
 pyyaml>=6.0
 h5py>=3.8.0
+torchvision>=0.15.0
+scikit-learn>=1.0.0
 pytest>=7.0.0

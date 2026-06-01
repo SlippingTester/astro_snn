@@ -1,0 +1,66 @@
+[v5b2d] Phase 1: pre-pretrain diagnostic (10 patterns)...
+[v5b2d/pre] K: n_active=0, exc=7.8, corr=0.000
+[v5b2d/pre] X: n_active=0, exc=9.3, corr=0.000
+[v5b2d/pre] U: n_active=0, exc=11.6, corr=0.474
+[v5b2d/pre] E: n_active=4, exc=14.7, corr=0.629
+[v5b2d/pre] A: n_active=8, exc=17.3, corr=0.861
+[v5b2d/pre] 0: n_active=16, exc=32.3, corr=0.850
+[v5b2d/pre] 1: n_active=7, exc=16.9, corr=0.763
+[v5b2d/pre] 2: n_active=5, exc=15.9, corr=0.629
+[v5b2d/pre] 4: n_active=0, exc=11.5, corr=0.000
+[v5b2d/pre] 7: n_active=0, exc=7.9, corr=0.000
+[v5b2d] Phase 2: pretrain on best sweet point (10 patterns)...
+[v5b2d/pretrain] dW=+0.00138, exc=9.3, 6224s
+[v5b2d] Phase 3: post-pretrain diagnostic...
+[v5b2d/post] K: n_active=0 (pre=0), exc=7.8
+[v5b2d/post] X: n_active=0 (pre=0), exc=9.3
+[v5b2d/post] U: n_active=0 (pre=0), exc=11.6
+[v5b2d/post] E: n_active=5 (pre=4), exc=14.8
+[v5b2d/post] A: n_active=8 (pre=8), exc=17.4
+[v5b2d/post] 0: n_active=16 (pre=16), exc=32.3
+[v5b2d/post] 1: n_active=7 (pre=7), exc=17.0
+[v5b2d/post] 2: n_active=7 (pre=5), exc=16.0
+[v5b2d/post] 4: n_active=0 (pre=0), exc=11.5
+[v5b2d/post] 7: n_active=0 (pre=0), exc=7.9
+[v5b2d] Phase 4: delta_sep test (10 patterns, 2 reps)...
+[v5b2d/dsep] g=2.0 K r0: ct=0.915 n_act=0
+[v5b2d/dsep] g=2.0 K r1: ct=0.922 n_act=0
+[v5b2d/dsep] g=2.0 X r0: ct=0.965 n_act=0
+[v5b2d/dsep] g=2.0 X r1: ct=0.958 n_act=0
+[v5b2d/dsep] g=2.0 U r0: ct=0.912 n_act=0
+[v5b2d/dsep] g=2.0 U r1: ct=0.911 n_act=1
+[v5b2d/dsep] g=2.0 E r0: ct=0.892 n_act=5
+[v5b2d/dsep] g=2.0 E r1: ct=0.881 n_act=5
+[v5b2d/dsep] g=2.0 A r0: ct=0.945 n_act=8
+[v5b2d/dsep] g=2.0 A r1: ct=0.947 n_act=9
+[v5b2d/dsep] g=2.0 0 r0: ct=0.911 n_act=16
+[v5b2d/dsep] g=2.0 0 r1: ct=0.906 n_act=16
+[v5b2d/dsep] g=2.0 1 r0: ct=0.944 n_act=7
+[v5b2d/dsep] g=2.0 1 r1: ct=0.945 n_act=7
+[v5b2d/dsep] g=2.0 2 r0: ct=0.951 n_act=7
+[v5b2d/dsep] g=2.0 2 r1: ct=0.946 n_act=4
+[v5b2d/dsep] g=2.0 4 r0: ct=0.923 n_act=0
+[v5b2d/dsep] g=2.0 4 r1: ct=0.929 n_act=0
+[v5b2d/dsep] g=2.0 7 r0: ct=0.933 n_act=0
+[v5b2d/dsep] g=2.0 7 r1: ct=0.926 n_act=0
+[v5b2d/dsep] g=0.0 K r0: ct=0.915 n_act=0
+[v5b2d/dsep] g=0.0 K r1: ct=0.922 n_act=0
+[v5b2d/dsep] g=0.0 X r0: ct=0.965 n_act=0
+[v5b2d/dsep] g=0.0 X r1: ct=0.958 n_act=0
+[v5b2d/dsep] g=0.0 U r0: ct=0.912 n_act=0
+[v5b2d/dsep] g=0.0 U r1: ct=0.910 n_act=1
+[v5b2d/dsep] g=0.0 E r0: ct=0.894 n_act=3
+[v5b2d/dsep] g=0.0 E r1: ct=0.884 n_act=3
+[v5b2d/dsep] g=0.0 A r0: ct=0.943 n_act=7
+[v5b2d/dsep] g=0.0 A r1: ct=0.945 n_act=8
+[v5b2d/dsep] g=0.0 0 r0: ct=0.958 n_act=14
+[v5b2d/dsep] g=0.0 0 r1: ct=0.954 n_act=14
+[v5b2d/dsep] g=0.0 1 r0: ct=0.949 n_act=5
+[v5b2d/dsep] g=0.0 1 r1: ct=0.950 n_act=5
+[v5b2d/dsep] g=0.0 2 r0: ct=0.952 n_act=4
+[v5b2d/dsep] g=0.0 2 r1: ct=0.948 n_act=3
+[v5b2d/dsep] g=0.0 4 r0: ct=0.923 n_act=0
+[v5b2d/dsep] g=0.0 4 r1: ct=0.929 n_act=0
+[v5b2d/dsep] g=0.0 7 r0: ct=0.933 n_act=0
+[v5b2d/dsep] g=0.0 7 r1: ct=0.926 n_act=0
+[v5b2d] DONE — all10_in_sweet=False, sweet_post=3/10, dsep=-0.0043, per_pattern={'K': 0.0, 'X': 0.0, 'U': -0.0001, 'E': -0.0031, 'A': -0.006, '0': -0.0262, '1': -0.0055, '2': -0.0018, '4': 0.0, '7': 0.0}, result=neutral

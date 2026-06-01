@@ -1,0 +1,12 @@
+{
+  "time_to_90pct_weff_phase3_ms": 5588.6,
+  "threshold_reached": true,
+  "w_eff_max_in_phase3": 1.500545620918274,
+  "a_astro_at_onset_phase3": 0.22937218844890594,
+  "a_astro_theoretical": 0.0024787521766663585,
+  "e_rate_phase_3_first_2s_hz": 19.126953125,
+  "e_rate_phase_1_first_2s_hz": 17.96875,
+  "e_rate_ratio": 1.0644565217391304,
+  "tau_decay_ms_used": 500.0,
+  "wall_time_s": 455.69
+}

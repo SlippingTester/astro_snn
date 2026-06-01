@@ -1,0 +1,450 @@
+[
+  {
+    "gesture": {
+      "class": 1,
+      "user": "user01",
+      "light": "fluorescent",
+      "path": "g_00000_user01_fluorescent_c01.npz",
+      "duration_ms": 5044.433,
+      "T_bins": 253,
+      "total_steps": 10120,
+      "sim_time_ms": 5060.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.18307844923419,
+      "inh_rate_hz": 68.27677248023716,
+      "ca_mean_final": 0.451895534992218,
+      "a_astro_max_final": 0.8900594115257263,
+      "w_eff_max_final": 1.1325758695602417,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.451895534992218
+    }
+  },
+  {
+    "gesture": {
+      "class": 1,
+      "user": "user01",
+      "light": "fluorescent_led",
+      "path": "g_00012_user01_fluorescent_led_c01.npz",
+      "duration_ms": 5084.598,
+      "T_bins": 255,
+      "total_steps": 10200,
+      "sim_time_ms": 5100.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.297009037990197,
+      "inh_rate_hz": 72.21842447916667,
+      "ca_mean_final": 0.4603198766708374,
+      "a_astro_max_final": 0.8915337324142456,
+      "w_eff_max_final": 1.1331599950790405,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.4603198766708374
+    }
+  },
+  {
+    "gesture": {
+      "class": 1,
+      "user": "user01",
+      "light": "lab",
+      "path": "g_00024_user01_lab_c01.npz",
+      "duration_ms": 4969.735,
+      "T_bins": 249,
+      "total_steps": 9960,
+      "sim_time_ms": 4980.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.419133565512047,
+      "inh_rate_hz": 77.50842236132027,
+      "ca_mean_final": 0.46623024344444275,
+      "a_astro_max_final": 0.8856010437011719,
+      "w_eff_max_final": 1.1320422887802124,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.46623024344444275
+    }
+  },
+  {
+    "gesture": {
+      "class": 1,
+      "user": "user01",
+      "light": "led",
+      "path": "g_00036_user01_led_c01.npz",
+      "duration_ms": 4783.029,
+      "T_bins": 240,
+      "total_steps": 9600,
+      "sim_time_ms": 4800.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.404978434244792,
+      "inh_rate_hz": 79.00314331054688,
+      "ca_mean_final": 0.4570475220680237,
+      "a_astro_max_final": 0.8725213408470154,
+      "w_eff_max_final": 1.0990188121795654,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.4570475220680237
+    }
+  },
+  {
+    "gesture": {
+      "class": 2,
+      "user": "user01",
+      "light": "fluorescent",
+      "path": "g_00001_user01_fluorescent_c02.npz",
+      "duration_ms": 5799.648,
+      "T_bins": 290,
+      "total_steps": 11600,
+      "sim_time_ms": 5800.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 5.929165544181035,
+      "inh_rate_hz": 63.92077215786638,
+      "ca_mean_final": 0.4503878951072693,
+      "a_astro_max_final": 0.9240806102752686,
+      "w_eff_max_final": 1.1536897420883179,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.4503878951072693
+    }
+  },
+  {
+    "gesture": {
+      "class": 2,
+      "user": "user01",
+      "light": "fluorescent_led",
+      "path": "g_00013_user01_fluorescent_led_c02.npz",
+      "duration_ms": 6163.862,
+      "T_bins": 309,
+      "total_steps": 12360,
+      "sim_time_ms": 6180.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.06835621460356,
+      "inh_rate_hz": 71.04014177538431,
+      "ca_mean_final": 0.4721201956272125,
+      "a_astro_max_final": 0.9370295405387878,
+      "w_eff_max_final": 1.1524193286895752,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.4721201956272125
+    }
+  },
+  {
+    "gesture": {
+      "class": 2,
+      "user": "user01",
+      "light": "lab",
+      "path": "g_00025_user01_lab_c02.npz",
+      "duration_ms": 4450.504,
+      "T_bins": 223,
+      "total_steps": 8920,
+      "sim_time_ms": 4460.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.44044063551009,
+      "inh_rate_hz": 79.420532773963,
+      "ca_mean_final": 0.449104368686676,
+      "a_astro_max_final": 0.8493878841400146,
+      "w_eff_max_final": 1.1070494651794434,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.449104368686676
+    }
+  },
+  {
+    "gesture": {
+      "class": 2,
+      "user": "user01",
+      "light": "led",
+      "path": "g_00037_user01_led_c02.npz",
+      "duration_ms": 6688.609,
+      "T_bins": 335,
+      "total_steps": 13400,
+      "sim_time_ms": 6700.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 5.8662983908582085,
+      "inh_rate_hz": 67.78484287546641,
+      "ca_mean_final": 0.4653393626213074,
+      "a_astro_max_final": 0.9512160420417786,
+      "w_eff_max_final": 1.1673823595046997,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.4653393626213074
+    }
+  },
+  {
+    "gesture": {
+      "class": 3,
+      "user": "user01",
+      "light": "fluorescent",
+      "path": "g_00002_user01_fluorescent_c03.npz",
+      "duration_ms": 7261.198,
+      "T_bins": 364,
+      "total_steps": 14560,
+      "sim_time_ms": 7280.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.1253474308894225,
+      "inh_rate_hz": 75.2238514659169,
+      "ca_mean_final": 0.4962301254272461,
+      "a_astro_max_final": 0.963176429271698,
+      "w_eff_max_final": 1.1467700004577637,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.4962301254272461
+    }
+  },
+  {
+    "gesture": {
+      "class": 3,
+      "user": "user01",
+      "light": "fluorescent_led",
+      "path": "g_00014_user01_fluorescent_led_c03.npz",
+      "duration_ms": 6307.736,
+      "T_bins": 316,
+      "total_steps": 12640,
+      "sim_time_ms": 6320.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.142879437796677,
+      "inh_rate_hz": 73.5536213162579,
+      "ca_mean_final": 0.48271840810775757,
+      "a_astro_max_final": 0.9410074949264526,
+      "w_eff_max_final": 1.1233670711517334,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.48271840810775757
+    }
+  },
+  {
+    "gesture": {
+      "class": 3,
+      "user": "user01",
+      "light": "lab",
+      "path": "g_00026_user01_lab_c03.npz",
+      "duration_ms": 5526.1,
+      "T_bins": 277,
+      "total_steps": 11080,
+      "sim_time_ms": 5540.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.34959527301444,
+      "inh_rate_hz": 79.18828971119133,
+      "ca_mean_final": 0.4787585735321045,
+      "a_astro_max_final": 0.9122554659843445,
+      "w_eff_max_final": 1.1353002786636353,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.4787585735321045
+    }
+  },
+  {
+    "gesture": {
+      "class": 3,
+      "user": "user01",
+      "light": "led",
+      "path": "g_00038_user01_led_c03.npz",
+      "duration_ms": 5411.898,
+      "T_bins": 271,
+      "total_steps": 10840,
+      "sim_time_ms": 5420.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 5.998922538053505,
+      "inh_rate_hz": 75.36855324607933,
+      "ca_mean_final": 0.4516739845275879,
+      "a_astro_max_final": 0.9035589098930359,
+      "w_eff_max_final": 1.1282522678375244,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.4516739845275879
+    }
+  },
+  {
+    "gesture": {
+      "class": 4,
+      "user": "user01",
+      "light": "fluorescent",
+      "path": "g_00003_user01_fluorescent_c04.npz",
+      "duration_ms": 8654.076,
+      "T_bins": 433,
+      "total_steps": 17320,
+      "sim_time_ms": 8660.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.054433774177252,
+      "inh_rate_hz": 87.7638748556582,
+      "ca_mean_final": 0.5096466541290283,
+      "a_astro_max_final": 0.9810678958892822,
+      "w_eff_max_final": 1.2104519605636597,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.5096466541290283
+    }
+  },
+  {
+    "gesture": {
+      "class": 4,
+      "user": "user01",
+      "light": "fluorescent_led",
+      "path": "g_00015_user01_fluorescent_led_c04.npz",
+      "duration_ms": 11944.039,
+      "T_bins": 598,
+      "total_steps": 23920,
+      "sim_time_ms": 11960.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.1403612628030935,
+      "inh_rate_hz": 85.27621776363921,
+      "ca_mean_final": 0.5337001085281372,
+      "a_astro_max_final": 0.9964404106140137,
+      "w_eff_max_final": 1.2241549491882324,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.5337001085281372
+    }
+  },
+  {
+    "gesture": {
+      "class": 4,
+      "user": "user01",
+      "light": "lab",
+      "path": "g_00027_user01_lab_c04.npz",
+      "duration_ms": 12164.846,
+      "T_bins": 609,
+      "total_steps": 24360,
+      "sim_time_ms": 12180.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.1114331575841545,
+      "inh_rate_hz": 82.96770368303572,
+      "ca_mean_final": 0.5451537370681763,
+      "a_astro_max_final": 0.996879518032074,
+      "w_eff_max_final": 1.223595380783081,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.5451537370681763
+    }
+  },
+  {
+    "gesture": {
+      "class": 4,
+      "user": "user01",
+      "light": "led",
+      "path": "g_00039_user01_led_c04.npz",
+      "duration_ms": 7946.317,
+      "T_bins": 398,
+      "total_steps": 15920,
+      "sim_time_ms": 7960.0
+    },
+    "aggregates": {
+      "exc_rate_hz": 6.005184614478643,
+      "inh_rate_hz": 86.12425530975189,
+      "ca_mean_final": 0.49930036067962646,
+      "a_astro_max_final": 0.9741355180740356,
+      "w_eff_max_final": 1.1997487545013428,
+      "nan_ca": 0,
+      "nan_w_eff": 0,
+      "nan_v": 0
+    },
+    "saturation": {
+      "t_sat_ms": null,
+      "frac_saturated": 0.0,
+      "ca_engaged": true,
+      "ca_engaged_value": 0.49930036067962646
+    }
+  }
+]

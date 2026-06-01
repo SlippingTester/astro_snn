@@ -6,7 +6,7 @@ from neurons.lif import LIFNeuronLayer
 from synapses.synapse import SynapseLayer
 
 
-def test_single_neuron_vt():
+def test_single_neuron_vt(tmp_path):
     """Тест 1: V(t) одиночного нейрона под постоянным током."""
     neuron = LIFNeuronLayer(n_neurons=1, tau_m=20.0, dt=0.1)
 
@@ -43,13 +43,12 @@ def test_single_neuron_vt():
     ax.set_xlim(0, n_steps * 0.1)
 
     plt.tight_layout()
-    plt.savefig('../results/test1_single_neuron_vt.png', dpi=150)
-    plt.show()
+    fig.savefig(tmp_path / "test1_single_neuron_vt.png", dpi=150)
+    plt.close(fig)
     print(f"Спайков: {len(spike_times)}, первый в {spike_times[0]:.1f} мс")
-    print("--- Тест 1 сохранён: results/test1_single_neuron_vt.png ---\n")
 
 
-def test_population_raster():
+def test_population_raster(tmp_path):
     """Тест 2: Raster plot — 50 нейронов с разным входным током."""
     n_neurons = 50
     neuron = LIFNeuronLayer(n_neurons=n_neurons, tau_m=20.0, dt=0.1)
@@ -83,13 +82,12 @@ def test_population_raster():
     ax.set_ylim(-1, n_neurons)
 
     plt.tight_layout()
-    plt.savefig('../results/test2_raster_plot.png', dpi=150)
-    plt.show()
+    fig.savefig(tmp_path / "test2_raster_plot.png", dpi=150)
+    plt.close(fig)
     print(f"Всего спайков: {len(spike_record)}")
-    print("--- Тест 2 сохранён: results/test2_raster_plot.png ---\n")
 
 
-def test_synapse_chain():
+def test_synapse_chain(tmp_path):
     """Тест 3: Синхронный залп пре-нейронов → спайк пост-нейрона."""
     n_pre = 30
     pre = LIFNeuronLayer(n_neurons=n_pre, tau_m=20.0, dt=0.1)
@@ -135,10 +133,9 @@ def test_synapse_chain():
     ax2.legend(loc='upper right')
 
     plt.tight_layout()
-    plt.savefig('../results/test3_synapse_chain.png', dpi=150)
-    plt.show()
+    fig.savefig(tmp_path / "test3_synapse_chain.png", dpi=150)
+    plt.close(fig)
     print(f"Пост-спайков: {len(post_spike_times)}")
-    print("--- Тест 3 сохранён: results/test3_synapse_chain.png ---\n")
 
 
 if __name__ == "__main__":

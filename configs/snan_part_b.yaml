@@ -1,0 +1,76 @@
+# Configuration для Этап 8 part B (SNAN-протокол).
+#
+# Этот конфиг — справочный документ параметров эксперимента. Сама сеть
+# создаётся из configs/baseline.yaml (canonical), а параметры протокола
+# (длительности, rates, noise levels) задаются через PretrainConfig /
+# TestingConfig в experiments/snan/protocol.py.
+#
+# load_config() не поддерживает extends:, поэтому этот файл используется
+# для документации и для тех, кто будет читать конфиг из YAML вручную.
+# Скрипт run_part_b.py читает baseline.yaml для создания сети и применяет
+# параметры протокола из dataclass'ов с default-значениями.
+
+# ============================================================
+# SNAN part B (Sustained-Stimulation Continual Memory)
+# ============================================================
+
+# Базовая сеть.
+extends_network: configs/baseline.yaml   # info-only, не парсится load_config
+
+# --- B.1 — выбор паттернов ---
+b1_pattern_selection:
+  candidates: [K, X, U, E, A, "0", "1", "2", "4", "7"]   # все 10 из A1
+  selection_criteria:
+    primary: max_min_pairwise_hamming
+    secondary: min_density_variance
+  n_to_select: 7
+
+# --- B.2 — pretrain ---
+b2_pretrain:
+  presentations_per_pattern: 150
+  presentation_duration_ms: 200
+  inter_pattern_pause_ms: 50
+  active_rate_hz: 95.0
+  inactive_rate_hz: 10.0
+  gamma: 0.0
+  stdp_enabled: true
+  seed: 42
+  imprint_window_ms: [50, 200]
+
+# --- B.3 — sustained testing ---
+b3_sustained:
+  cue_duration_ms: 2000
+  warmup_duration_ms: 6000
+  pause_after_cue_ms: 1000
+  measurement_window_ms: [700, 2000]
+  warmup_rate_hz: 10.0
+  active_rate_hz: 95.0
+  inactive_rate_hz: 10.0
+  noise_levels: [0.0, 0.1, 0.2, 0.3]
+  n_reps_per_condition: 3
+  variants:
+    - {name: acm_snn,      gamma: 2.0, stdp_enabled: false}
+    - {name: snn_baseline, gamma: 0.0, stdp_enabled: false}
+  seed: 42
+
+# --- B.4 — cued (negative control) ---
+b4_cued:
+  cue_duration_ms: 200
+  warmup_duration_ms: 6000
+  pause_after_cue_ms: 1000
+  measurement_window_ms: [50, 200]
+  warmup_rate_hz: 10.0
+  active_rate_hz: 95.0
+  inactive_rate_hz: 10.0
+  noise_levels: [0.0, 0.1, 0.2, 0.3]
+  n_reps_per_condition: 3
+  variants:
+    - {name: acm_snn,      gamma: 2.0, stdp_enabled: false}
+    - {name: snn_baseline, gamma: 0.0, stdp_enabled: false}
+  seed: 42
+
+# --- Verdict thresholds ---
+verdict:
+  h1_threshold: 0.05    # Δsep(sustained, noise=0) ≥ h1
+  h2_threshold: 0.10    # Δcorr(sustained, noise=0.3) ≥ h2
+  h3_threshold: 0.05    # Δsep(cued, *) < h3 для всех noise

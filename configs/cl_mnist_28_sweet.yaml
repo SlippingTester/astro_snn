@@ -1,0 +1,134 @@
+# CL MNIST 28×28 sweet configuration for Этап 9.
+# Параметры кандидата #10 из top20_detail (sweep_v2 + 1000ms verification).
+#
+# Подтверждено физиологически (learn=False, 1000мс):
+#   exc=20 Hz, inh=55 Hz, K=0.337, a_max=0.63, v_min=-72 mV
+
+# --- Runtime ---
+runtime:
+  device: 'auto'
+
+# --- Monitoring ---
+# Disabled: NetworkMonitor.spike_counts_exc is a plain tensor (not register_buffer),
+# does not move to GPU with .to(device). TODO(claude-code): fix monitor GPU support.
+# Evolution tracking is done via manual snapshot() calls in cl_task_sanity.py.
+monitoring:
+  enabled: false
+  buffer_size: 2000
+  record_voltage: false
+  record_isi: true
+  snapshot_path: null
+
+# --- Симуляция ---
+simulation:
+  dt: 0.1
+  duration: 500.0        # не используется напрямую — управляется из script
+  seed: 42
+
+# --- Архитектура (как cl_mnist_28.yaml) ---
+architecture:
+  n_excitatory: 3136
+  n_inhibitory: 784
+  n_input: 784
+  connection_prob: 0.2
+  astrocyte_domain_size: 4
+
+# --- LIF (как baseline) ---
+neurons:
+  excitatory:
+    tau_m: 20.0
+    v_rest: -65.0
+    v_threshold: -50.0
+    v_reset: -70.0
+    t_ref: 5.0
+    r_membrane: 60.0
+  inhibitory:
+    tau_m: 10.0
+    v_rest: -65.0
+    v_threshold: -50.0
+    v_reset: -70.0
+    t_ref: 2.0
+    r_membrane: 30.0
+
+# --- Синапсы (как baseline) ---
+synapses:
+  w_exc_mean: 0.5
+  w_exc_std: 0.1
+  w_inh_mean: 0.5
+  w_inh_std: 0.1
+  w_min: 0.0
+  w_max: 1.0
+  delay_min: 1.0
+  delay_max: 5.0
+  ampa:
+    tau_rise: 1.0
+    tau_decay: 5.0
+  gaba:
+    tau_rise: 1.0
+    tau_decay: 10.0
+
+# --- Астроциты (как baseline) ---
+astrocytes:
+  tau_ca: 3000.0
+  ca_base: 0.05
+  ca_threshold: 0.3
+  alpha: 10.0
+  gamma: 2.0
+  use_sigmoid: false
+  sigmoid_slope: 10.0
+  overlap_sigma: 0.0
+  gap_junction:
+    enabled: true
+    g_gap: 0.05
+    dynamic_gap: true
+    k_half: 0.1
+    gap_form: "linear_denom"
+
+# --- mGluR ---
+mgluR:
+  use_mgluR: true
+  tau_rise_ms: 500.0
+  tau_decay_ms: 2000.0
+
+# --- STDP ---
+stdp:
+  a_plus: 0.01
+  a_minus: 0.01
+  tau_plus: 20.0
+  tau_minus: 20.0
+  learning_rate: 0.1   # PATCH-CL-03: sweet-точка lr=0.1 (sanity 5/5 PASS)
+  w_min: 0.0
+  w_max: 1.0
+
+# --- Ситуационное обучение (legacy, не используется) ---
+situational_learning:
+  pool_size: 7
+  n_cycles: 9
+  presentation_time: 200.0
+  pretraining_epochs: 10
+
+testing:
+  noise_levels: [0.0]
+  n_test_patterns: 10
+  pattern_size: 28
+
+# --- Sweet-конфиг: direct_poisson + block2d (PATCH-CL-03) ---
+#
+# Воспроизводит sweet-точку, найденную в PATCH-CL-02 §3 (5/5 PASS):
+#   γ=1, w_exc_exc=0.1, lr=0.1, amp=18, block2d, direct_poisson
+#
+# В direct_poisson режиме input synapses обходятся, поэтому
+# _override_input_* ключи НЕ применяются. Веса E→E/E→I/I→E через
+# _override_w_*.
+
+# Input mode: bypass input synapses через direct injection
+_input_mode: "direct_poisson"
+_direct_poisson_amp: 18.0
+
+# Astrocyte domain layout: 2D-сетка вместо линейной
+_domain_layout: "block2d"
+
+# Recurrent weights (sweet-точка, sweep_v2 scale=0.05)
+_override_w_exc_exc: 0.1
+_override_w_exc_inh: 0.2
+_override_w_inh_exc: 0.25

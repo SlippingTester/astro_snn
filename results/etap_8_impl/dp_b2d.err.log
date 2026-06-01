@@ -1,0 +1,20 @@
+[dp/p2 pre] X: n_act=8
+[dp/p2 pre] A: n_act=10
+[dp/p2 pre] 0: n_act=12
+[dp/p2] pretrain \u0394w=+0.00009 1690s
+[dp/p2 post] X: n_act=8 (pre=8)
+[dp/p2 post] A: n_act=10 (pre=10)
+[dp/p2 post] 0: n_act=12 (pre=12)
+[dp/p2 dsep] g=2.0 X r0: ct=0.927
+[dp/p2 dsep] g=2.0 X r1: ct=0.931
+[dp/p2 dsep] g=2.0 A r0: ct=0.944
+[dp/p2 dsep] g=2.0 A r1: ct=0.948
+[dp/p2 dsep] g=2.0 0 r0: ct=0.928
+[dp/p2 dsep] g=2.0 0 r1: ct=0.923
+[dp/p2 dsep] g=0.0 X r0: ct=0.929
+[dp/p2 dsep] g=0.0 X r1: ct=0.932
+[dp/p2 dsep] g=0.0 A r0: ct=0.945
+[dp/p2 dsep] g=0.0 A r1: ct=0.951
+[dp/p2 dsep] g=0.0 0 r0: ct=0.932
+[dp/p2 dsep] g=0.0 0 r1: ct=0.929
+[dp/p2] DONE result=neutral \u0394sep=-0.0007 per={'X': 0.0068, 'A': -0.0018, '0': -0.0069}

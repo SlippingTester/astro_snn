@@ -1,0 +1,144 @@
+{
+  "mode": "A_reduced_g00",
+  "config": {
+    "n_tasks": 2,
+    "train_volume": "reduced",
+    "n_train_per_task": 2,
+    "n_test_per_task": 1,
+    "n_bank": 2,
+    "max_bins": 5,
+    "seed": 42,
+    "dt": 0.5,
+    "gamma": 0.0,
+    "amp_dp": 18.0,
+    "encoder": "amp2(ON=1.0/OFF=0.3)",
+    "task_classes": {
+      "0": [
+        2,
+        3
+      ],
+      "1": [
+        4,
+        5
+      ]
+    },
+    "probe_class": 1
+  },
+  "M4_accuracy_matrix": {
+    "acc_rate": [
+      [
+        -1.0,
+        -1.0
+      ],
+      [
+        0.5,
+        0.0
+      ]
+    ],
+    "acc_ca": [
+      [
+        -1.0,
+        -1.0
+      ],
+      [
+        0.5,
+        0.0
+      ]
+    ]
+  },
+  "M2_late_oracle": {
+    "rate": {
+      "acc": null,
+      "note": "too few samples for CV",
+      "n": 4,
+      "n_classes": 4
+    },
+    "ca": {
+      "acc": null,
+      "note": "too few samples for CV",
+      "n": 4,
+      "n_classes": 4
+    },
+    "final_row_rate": [
+      0.5,
+      0.0
+    ],
+    "final_row_ca": [
+      0.5,
+      0.0
+    ],
+    "avg_acc_rate": 0.25,
+    "avg_acc_ca": 0.25,
+    "bwt_rate": 0.0,
+    "bwt_ca": 0.0
+  },
+  "M1_routing": {
+    "label": "g00",
+    "per_task": [
+      1.0,
+      0.5
+    ],
+    "overall": 0.75,
+    "signature_divergence": 0.9636586904525757
+  },
+  "M3_divergence": {
+    "label": "g00",
+    "signature_divergence": 0.9636586904525757,
+    "note": "\u043e\u0442\u043d\u043e\u0448\u0435\u043d\u0438\u0435 g10/g00 \u0434\u0430\u0451\u0442 \u0430\u043d\u0430\u043b\u043e\u0433 \u0434\u0438\u0432\u0435\u0440\u0433\u0435\u043d\u0446\u0438\u0438 \u042d\u0442\u0430\u043f\u0430 9 (\u00d71.77); \u0432\u0442\u043e\u0440\u043e\u0439 \u03b3 \u2014 \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u044b\u043c \u043f\u0440\u043e\u0433\u043e\u043d\u043e\u043c"
+  },
+  "final_eval_only": true,
+  "probe": {
+    "class": 1,
+    "pred_dist_rate": {
+      "2": 19,
+      "4": 3,
+      "5": 2
+    },
+    "pred_dist_ca": {
+      "2": 16,
+      "3": 2,
+      "4": 5,
+      "5": 1
+    }
+  },
+  "telemetry_per_task": [
+    {
+      "task_id": 0,
+      "gesture_idx": 1,
+      "ca_mean": 0.0645287036895752,
+      "ca_max": 0.23561526834964752,
+      "n_active_astro": 0,
+      "n_astro_total": 256,
+      "w_base_mean": 0.10829334706068039,
+      "w_base_std": 0.08666002005338669,
+      "w_eff_mean": 0.10829334706068039,
+      "w_eff_max": 0.6259042620658875,
+      "frac_saturated": 0.0,
+      "w_eff_saturated": false,
+      "exc_rate_hz": 5.54931640625,
+      "nan_ca": 0
+    },
+    {
+      "task_id": 1,
+      "gesture_idx": 1,
+      "ca_mean": 0.06619608402252197,
+      "ca_max": 0.2790556252002716,
+      "n_active_astro": 0,
+      "n_astro_total": 256,
+      "w_base_mean": 0.10829432308673859,
+      "w_base_std": 0.08665890991687775,
+      "w_eff_mean": 0.10829432308673859,
+      "w_eff_max": 0.6259042620658875,
+      "frac_saturated": 0.0,
+      "w_eff_saturated": false,
+      "exc_rate_hz": 6.18896484375,
+      "nan_ca": 0
+    }
+  ],
+  "sentinel": {
+    "nan_count": 0,
+    "mean_exc_rate_hz": 6.1181640625,
+    "std_exc_rate_hz": 0.23981147076721673
+  },
+  "wall_min": 0.7
+}

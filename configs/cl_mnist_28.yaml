@@ -1,0 +1,124 @@
+# CL MNIST 28x28 configuration for Этап 9 (Continual Learning).
+#
+# Production-конфиг для Class-Incremental Split-MNIST с ACM-SNN.
+# Архитектура — пропорциональное масштабирование baseline:
+#   64 + 256 + 64 -> 784 + 3136 + 784 (×12 по нейронам)
+#
+# Input-параметры взяты из sweet-rank #1 (REPORT_etap_8_impl §5.8.9):
+#   w_input = 2.8, conn_prob = 0.25, rate_peak = 150 Hz
+# Background rate = 10 Hz (lerp [10, 150]) — поддерживает spontaneous
+# активность на тёмных пикселях.
+#
+# Остальные секции (synapses, astrocytes, mgluR, stdp) — без изменений
+# относительно baseline.yaml.
+
+# --- Runtime ---
+runtime:
+  device: 'auto'
+
+# --- Monitoring ---
+monitoring:
+  enabled: false
+  buffer_size: 1000
+  record_voltage: true
+  record_isi: true
+  snapshot_path: null
+
+# --- Симуляция ---
+simulation:
+  dt: 0.1
+  duration: 500.0   # 10 sample × 50 ms (для sanity)
+  seed: 42
+
+# --- Архитектура (масштабирована ×12 от baseline) ---
+architecture:
+  n_excitatory: 3136     # 256 × 12.25, ровно 14×14 × 16 = 3136
+  n_inhibitory: 784      # 64 × 12.25, пропорция 1:1 с input
+  n_input: 784           # 28 × 28 MNIST
+  connection_prob: 0.2   # recurrent E->E (как baseline)
+  astrocyte_domain_size: 4   # -> 3136/16 = 196 астроцитов (14×14)
+
+# --- LIF (как baseline) ---
+neurons:
+  excitatory:
+    tau_m: 20.0
+    v_rest: -65.0
+    v_threshold: -50.0
+    v_reset: -70.0
+    t_ref: 5.0
+    r_membrane: 60.0
+  inhibitory:
+    tau_m: 10.0
+    v_rest: -65.0
+    v_threshold: -50.0
+    v_reset: -70.0
+    t_ref: 2.0
+    r_membrane: 30.0
+
+# --- Синапсы (как baseline) ---
+synapses:
+  w_exc_mean: 0.5
+  w_exc_std: 0.1
+  w_inh_mean: 0.5
+  w_inh_std: 0.1
+  w_min: 0.0
+  w_max: 1.0
+  delay_min: 1.0
+  delay_max: 5.0
+  ampa:
+    tau_rise: 1.0
+    tau_decay: 5.0
+  gaba:
+    tau_rise: 1.0
+    tau_decay: 10.0
+
+# --- Астроциты (как baseline) ---
+astrocytes:
+  tau_ca: 3000.0
+  ca_base: 0.05
+  ca_threshold: 0.3
+  alpha: 10.0
+  gamma: 2.0
+  use_sigmoid: false
+  sigmoid_slope: 10.0
+  overlap_sigma: 0.0
+  gap_junction:
+    enabled: true
+    g_gap: 0.05
+    dynamic_gap: true
+    k_half: 0.1
+    gap_form: "linear_denom"
+
+# --- mGluR (как baseline) ---
+mgluR:
+  use_mgluR: true
+  tau_rise_ms: 500.0
+  tau_decay_ms: 2000.0
+
+# --- STDP (как baseline; в sanity не используется) ---
+stdp:
+  a_plus: 0.01
+  a_minus: 0.01
+  tau_plus: 20.0
+  tau_minus: 20.0
+  learning_rate: 0.01
+  w_min: 0.0
+  w_max: 1.0
+
+# --- Ситуационное обучение (legacy, не используется в CL) ---
+situational_learning:
+  pool_size: 7
+  n_cycles: 9
+  presentation_time: 200.0
+  pretraining_epochs: 10
+
+# --- Тестирование (legacy) ---
+testing:
+  noise_levels: [0.0]
+  n_test_patterns: 10
+  pattern_size: 28
+
+# --- Override-ключи: sweet-rank #1 (REPORT_etap_8_impl §5.8.9) ---
+_override_input_conn_prob: 0.25
+_override_input_w_mean: 2.8
+_override_input_inh_w_mean: 2.8

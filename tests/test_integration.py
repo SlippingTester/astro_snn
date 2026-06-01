@@ -2,7 +2,7 @@ import torch
 import matplotlib.pyplot as plt
 from network.acm_snn import ACMSNNNetwork
 
-def test_full_network():
+def test_full_network(tmp_path):
     """Прогнать полную сеть на синтетических данных."""
     print("=" * 60)
     print("Интеграционный тест ACM-SNN")
@@ -116,8 +116,8 @@ def test_full_network():
     axes[3].set_title('Частота спайков E (скользящее среднее 10 мс)')
 
     plt.tight_layout()
-    plt.savefig('../results/test6_full_network.png', dpi=150)
-    plt.show()
+    fig.savefig(tmp_path / "test6_full_network.png", dpi=150)
+    plt.close(fig)
 
     # === 6. Проверки ===
     assert total_exc > 0, "Нет возбуждающих спайков — сеть молчит!"
