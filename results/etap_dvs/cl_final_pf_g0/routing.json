@@ -1,0 +1,12 @@
+{
+  "label": "g00",
+  "gamma": 0.0,
+  "t_window_ms": 200.0,
+  "n_bank": 2,
+  "per_task": [
+    1.0,
+    0.5
+  ],
+  "overall": 0.75,
+  "signature_divergence": 0.9636586904525757
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "task_id": 0,
+    "ca_mean": 0.0645287036895752,
+    "ca_max": 0.23561526834964752,
+    "n_active_astro": 0,
+    "n_astro_total": 256,
+    "w_base_mean": 0.10829334706068039,
+    "w_base_std": 0.08666002005338669,
+    "w_eff_mean": 0.10829334706068039,
+    "w_eff_max": 0.6259042620658875,
+    "w_eff_saturated": false,
+    "exc_rate_hz": 5.54931640625,
+    "nan_ca": 0
+  },
+  {
+    "task_id": 1,
+    "ca_mean": 0.06619608402252197,
+    "ca_max": 0.2790556252002716,
+    "n_active_astro": 0,
+    "n_astro_total": 256,
+    "w_base_mean": 0.10829432308673859,
+    "w_base_std": 0.08665890991687775,
+    "w_eff_mean": 0.10829432308673859,
+    "w_eff_max": 0.6259042620658875,
+    "w_eff_saturated": false,
+    "exc_rate_hz": 6.18896484375,
+    "nan_ca": 0
+  }
+]

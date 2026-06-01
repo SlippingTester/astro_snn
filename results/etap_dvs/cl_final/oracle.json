@@ -1,0 +1,19 @@
+{
+  "gamma": 1.0,
+  "method": "5-fold CV linear probe on final frozen reprs",
+  "rate": {
+    "acc": 0.34426705370101596,
+    "std": 0.06083614904126827,
+    "cv": 5,
+    "n": 264,
+    "n_classes": 10
+  },
+  "ca": {
+    "acc": 0.6137155297532656,
+    "std": 0.038002574167229373,
+    "cv": 5,
+    "n": 264,
+    "n_classes": 10
+  },
+  "n_samples": 264
+}

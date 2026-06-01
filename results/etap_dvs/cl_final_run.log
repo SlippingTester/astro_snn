@@ -1,0 +1,82 @@
+================================================================
+PATCH-DVS-05 — Финальный CL-прогон  (режим A, γ=1.0)
+================================================================
+  tasks=5  train-volume=reduced  n_train/task=80  n_test/task=all  n_bank=20  max_bins=full
+  encoder=amp2(ON=1.0/OFF=0.3)  dt=0.5  γ=1.0  amp=18.0
+  task 0 (2, 3): train=80 test=48
+  task 1 (4, 5): train=80 test=48
+  task 2 (6, 7): train=80 test=48
+  task 3 (8, 9): train=80 test=72
+  task 4 (10, 11): train=80 test=48
+  n_astrocytes=256
+
+=== TASK 0 (2, 3) ===
+    train [ 50/80] el=73.1m exc=4.4Hz ca=0.325/4.40 K=57/256 sat=0.0%
+    [STDP done] 120.9m | ca=0.336/5.67 K=51/256 wb=0.109±0.087 we_max=1.21 sat=0.0%
+    acc[t0|test t0]  rate=1.000  ca=1.000
+    [matrix row] 35.2m
+
+=== TASK 1 (4, 5) ===
+    train [ 50/80] el=81.4m exc=4.9Hz ca=0.415/3.49 K=74/256 sat=0.0%
+    [STDP done] 133.8m | ca=0.430/3.73 K=79/256 wb=0.110±0.089 we_max=1.97 sat=0.0%
+    acc[t1|test t0]  rate=0.938  ca=0.917
+    acc[t1|test t1]  rate=0.521  ca=0.542
+    [matrix row] 79.8m
+
+=== TASK 2 (6, 7) ===
+    train [ 50/80] el=77.3m exc=5.3Hz ca=0.433/3.07 K=96/256 sat=0.0%
+    [STDP done] 124.1m | ca=0.424/3.60 K=86/256 wb=0.110±0.090 we_max=1.96 sat=0.0%
+    acc[t2|test t0]  rate=0.854  ca=0.792
+    acc[t2|test t1]  rate=0.500  ca=0.542
+    acc[t2|test t2]  rate=0.458  ca=0.583
+    [matrix row] 121.4m
+
+=== TASK 3 (8, 9) ===
+    train [ 50/80] el=71.0m exc=4.8Hz ca=0.376/4.61 K=43/256 sat=0.0%
+    [STDP done] 116.9m | ca=0.421/4.56 K=44/256 wb=0.111±0.094 we_max=1.94 sat=0.0%
+    acc[t3|test t0]  rate=0.875  ca=0.771
+    acc[t3|test t1]  rate=0.479  ca=0.542
+    acc[t3|test t2]  rate=0.417  ca=0.583
+    acc[t3|test t3]  rate=0.625  ca=0.722
+    [matrix row] 185.1m
+
+=== TASK 4 (10, 11) ===
+    train [ 50/80] el=64.9m exc=5.3Hz ca=0.266/1.51 K=74/256 sat=0.0%
+    [STDP done] 106.8m | ca=0.301/1.70 K=83/256 wb=0.112±0.096 we_max=1.63 sat=0.0%
+    acc[t4|test t0]  rate=0.875  ca=0.812
+    acc[t4|test t1]  rate=0.479  ca=0.562
+    acc[t4|test t2]  rate=0.375  ca=0.583
+    acc[t4|test t3]  rate=0.597  ca=0.681
+    acc[t4|test t4]  rate=0.417  ca=0.771
+    [matrix row] 215.8m
+
+=== §5.2 late-context oracle (CV-probe, финальное состояние) ===
+    oracle rate=0.34426705370101596  ca=0.6137155297532656
+
+=== §5.3 gradient routing (200ms окно, n_bank=20/task)  g10 ===
+    routing per-task: t0=58%  t1=42%  t2=48%  t3=76%  t4=54%
+    routing overall: 57.6%  (8.9m)
+
+=== §5.4 probe c1 (невиданный жест) ===
+    probe pred (rate): {4: 1, 7: 1, 8: 18, 9: 3, 10: 1}
+    probe pred (ca):   {3: 3, 6: 4, 7: 1, 9: 7, 10: 6, 11: 3}
+
+================================================================
+РЕЗУЛЬТАТЫ
+================================================================
+  M4 матрица: см. accuracy_matrix.json
+  M2 late oracle (CV-probe, финал): rate=0.34426705370101596  ca=0.6137155297532656
+     accuracy matrix финал. строка: avg rate=54.9% ca=68.2%
+     BWT rate=-0.069  ca=-0.052
+  M1 routing g10 overall: 57.6%
+  probe c1 dist (ca): {3: 3, 6: 4, 7: 1, 9: 7, 10: 6, 11: 3}
+  sentinel: NaN=0 mean_rate=5.05Hz
+  wall: 1263.8 мин
+
+[SAVED] D:\Fyodor\astro_snn\results\etap_dvs\cl_final
+  - accuracy_matrix.json
+  - oracle.json
+  - routing.json
+  - probe_c1.json
+  - cl_monitor.json
+  - results.json
