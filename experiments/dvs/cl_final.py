@@ -291,6 +291,58 @@ def load_progress(out_dir: Path) -> list[int]:
     return []
 
 
+# ── Routing + дивергенция Ca-сигнатур (§5.3 + §5.5) ──────────────────────────
+
+def run_routing(model, task_train, task_test, n_tasks, n_route_bins, n_bank,
+                is_g0, gamma, out_dir: Path, repr_dir: Path) -> tuple:
+    """Gradient Ca-routing на текущих весах + дивергенция per-task dCa-сигнатур.
+
+    Банк и тест строятся на ОДНИХ (текущих) весах — правило согласованности.
+    signature_divergence = средняя попарная L2 между 5 dCa-сигнатурами задач
+    (геометрическая разделённость Ca; отношение g10/g00 — аналог дивергенции
+    Этапа 9 ×1.77).
+    """
+    print(f"\n=== §5.3 gradient routing ({T_ROUTE_MS:.0f}ms окно, "
+          f"n_bank={n_bank}/task)  g{'00' if is_g0 else '10'} ===", flush=True)
+    t_rt = time.perf_counter()
+    bank = []
+    for k in range(n_tasks):
+        deltas = [run_route(model, encode(g), n_route_bins)
+                  for g in task_train[k][:n_bank]]
+        bank.append(np.mean(deltas, axis=0).astype(np.float32))
+    bank = np.array(bank)
+    np.save(repr_dir / "route_bank.npy", bank)
+    l2s = [float(np.linalg.norm(bank[i] - bank[j]))
+           for i in range(n_tasks) for j in range(i + 1, n_tasks)]
+    sig_div = float(np.mean(l2s)) if l2s else 0.0
+
+    route_hits = np.zeros(n_tasks); route_tot = np.zeros(n_tasks)
+    for k in range(n_tasks):
+        for g in task_test[k]:
+            dca = run_route(model, encode(g), n_route_bins)
+            k_hat = int(np.argmin(np.linalg.norm(bank - dca[None, :], axis=1)))
+            route_hits[k] += (k_hat == k); route_tot[k] += 1
+    route_per_task = (route_hits / np.maximum(route_tot, 1)).tolist()
+    route_overall  = float(route_hits.sum() / max(route_tot.sum(), 1))
+    print(f"    routing per-task: " +
+          "  ".join(f"t{k}={route_per_task[k]*100:.0f}%" for k in range(n_tasks)))
+    print(f"    routing overall: {route_overall*100:.1f}%  sig_div={sig_div:.3f}  "
+          f"({(time.perf_counter()-t_rt)/60:.1f}m)", flush=True)
+    label = "g00" if is_g0 else "g10"
+    (out_dir / "routing.json").write_text(json.dumps({
+        "label": label, "gamma": gamma, "t_window_ms": T_ROUTE_MS,
+        "n_bank": n_bank, "per_task": route_per_task, "overall": route_overall,
+        "signature_divergence": sig_div,
+    }, indent=2), encoding="utf-8")
+    (out_dir / "divergence.json").write_text(json.dumps({
+        "gamma": gamma, "label": label, "signature_divergence": sig_div,
+        "n_tasks": n_tasks,
+        "note": "mean pairwise L2 of per-task dCa-сигнатур. Отношение g10/g00 — "
+                "аналог дивергенции Ca-геометрии Этапа 9 (там ×1.77).",
+    }, indent=2), encoding="utf-8")
+    return route_per_task, route_overall, sig_div
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def main() -> None:
@@ -308,6 +360,15 @@ def main() -> None:
     parser.add_argument("--out",     default="cl_final")
     parser.add_argument("--no-resume", action="store_true")
     parser.add_argument("--no-state-save", action="store_true")
+    parser.add_argument("--final-eval-only", action="store_true",
+                        help="Обучение всех задач, но accuracy-матрица только после "
+                             "T<last> (пропуск промежуточных строк). BWT/забывание N/A. "
+                             "Для γ=0 контроля без полной матрицы (~13ч вместо 21ч).")
+    parser.add_argument("--routing-only", action="store_true",
+                        help="Без обучения: загрузить --load-ckpt, посчитать только "
+                             "routing + дивергенцию Ca-сигнатур. ~0.3ч.")
+    parser.add_argument("--load-ckpt", default=None,
+                        help="Путь к after_T<k>.pt — загрузить веса перед стартом.")
     parser.add_argument("--preflight", action="store_true",
                         help="Крошечный прогон для проверки трубы (НЕ результаты).")
     args = parser.parse_args()
@@ -365,6 +426,21 @@ def main() -> None:
     model = build_model(cfg, args.seed)
     n_astro = model.astrocytes.n_astrocytes
     print(f"  n_astrocytes={n_astro}")
+
+    if args.load_ckpt:
+        sd = torch.load(args.load_ckpt, map_location="cuda", weights_only=True)
+        model.load_state_dict(sd, strict=True)
+        print(f"  [load-ckpt] {args.load_ckpt}")
+
+    # --- routing-only: без обучения, только routing + дивергенция ---
+    if args.routing_only:
+        if not args.load_ckpt:
+            print("[ERROR] --routing-only требует --load-ckpt"); sys.exit(1)
+        run_routing(model, task_train, task_test, n_tasks, n_route_bins,
+                    args.n_bank, is_g0, args.gamma, out_dir, repr_dir)
+        print(f"\n[routing-only] g{'00' if is_g0 else '10'} → "
+              f"routing.json, divergence.json в {out_dir}")
+        return
 
     # --- Состояние, потенциально восстанавливаемое (§4) ---
     cum_rate: list[np.ndarray] = []
@@ -441,36 +517,40 @@ def main() -> None:
               f"we_max={snap['w_eff_max']:.2f} sat={snap['frac_saturated']*100:.1f}%"
               f"{' !' if snap['w_eff_saturated'] else ''}", flush=True)
 
-        # --- Cumulative oracle (§5.1) на всех виденных представлениях ---
+        # --- Представления (для cum_*.npy и oracle) ---
         Xr = np.array(cum_rate); Xc = np.array(cum_ca); y = np.array(cum_y)
-        clf_rate = fit_clf(Xr, y)
-        clf_ca   = fit_clf(Xc, y)
+        is_final_row = (task_id == n_tasks - 1)
+        do_eval = is_final_row or not args.final_eval_only
+        final_test_rate, final_test_ca, final_test_y = [], [], []
 
         # --- Accuracy matrix: frozen-тест на задачах 0..task_id ---
-        # Для финальной строки сохраняем reprs (для late-oracle §5.2).
-        is_final_row = (task_id == n_tasks - 1)
-        final_test_rate, final_test_ca, final_test_y = [], [], []
-        t_ac = time.perf_counter()
-        for prev in range(task_id + 1):
-            tr, tc, ty = [], [], []
-            for g in task_test[prev]:
-                res = run_gesture(model, encode(g), learn=False,
-                                  max_bins=args.max_bins)
-                tr.append(res["rate_vector"]); tc.append(res["ca_final"])
-                ty.append(g["class"])
-                if res["nan"]:
-                    sentinel["nan_count"] += 1
-                sentinel["rate_samples"].append(res["exc_rate_hz"])
-            ty = np.array(ty)
-            acc_rate[task_id, prev] = float(clf_rate.score(np.array(tr), ty))
-            acc_ca[task_id, prev]   = float(clf_ca.score(np.array(tc), ty))
-            print(f"    acc[t{task_id}|test t{prev}]  "
-                  f"rate={acc_rate[task_id, prev]:.3f}  ca={acc_ca[task_id, prev]:.3f}",
-                  flush=True)
-            if is_final_row:
-                final_test_rate.extend(tr); final_test_ca.extend(tc)
-                final_test_y.extend(ty.tolist())
-        print(f"    [matrix row] {(time.perf_counter()-t_ac)/60:.1f}m", flush=True)
+        # Под --final-eval-only промежуточные строки пропускаются (только финал).
+        if do_eval:
+            clf_rate = fit_clf(Xr, y)
+            clf_ca   = fit_clf(Xc, y)
+            t_ac = time.perf_counter()
+            for prev in range(task_id + 1):
+                tr, tc, ty = [], [], []
+                for g in task_test[prev]:
+                    res = run_gesture(model, encode(g), learn=False,
+                                      max_bins=args.max_bins)
+                    tr.append(res["rate_vector"]); tc.append(res["ca_final"])
+                    ty.append(g["class"])
+                    if res["nan"]:
+                        sentinel["nan_count"] += 1
+                    sentinel["rate_samples"].append(res["exc_rate_hz"])
+                ty = np.array(ty)
+                acc_rate[task_id, prev] = float(clf_rate.score(np.array(tr), ty))
+                acc_ca[task_id, prev]   = float(clf_ca.score(np.array(tc), ty))
+                print(f"    acc[t{task_id}|test t{prev}]  "
+                      f"rate={acc_rate[task_id, prev]:.3f}  ca={acc_ca[task_id, prev]:.3f}",
+                      flush=True)
+                if is_final_row:
+                    final_test_rate.extend(tr); final_test_ca.extend(tc)
+                    final_test_y.extend(ty.tolist())
+            print(f"    [matrix row] {(time.perf_counter()-t_ac)/60:.1f}m", flush=True)
+        else:
+            print(f"    [matrix row] пропущен (--final-eval-only, не финал)", flush=True)
 
         # --- Промежуточное сохранение + чекпоинт (§4 resume) ---
         np.save(repr_dir / "cum_rate.npy", Xr)
@@ -517,35 +597,10 @@ def main() -> None:
         "n_samples": int(len(final_test_y)),
     }, indent=2), encoding="utf-8")
 
-    # === §5.3 gradient Ca-routing (финальное состояние после T<last>) ===
-    print(f"\n=== §5.3 gradient routing ({T_ROUTE_MS:.0f}ms окно, "
-          f"n_bank={args.n_bank}/task)  g{'00' if is_g0 else '10'} ===", flush=True)
-    t_rt = time.perf_counter()
-    bank = []
-    for k in range(n_tasks):
-        deltas = [run_route(model, encode(g), n_route_bins)
-                  for g in task_train[k][:args.n_bank]]
-        bank.append(np.mean(deltas, axis=0).astype(np.float32))
-    bank = np.array(bank)
-    route_hits = np.zeros(n_tasks); route_tot = np.zeros(n_tasks)
-    for k in range(n_tasks):
-        for g in task_test[k]:
-            dca = run_route(model, encode(g), n_route_bins)
-            k_hat = int(np.argmin(np.linalg.norm(bank - dca[None, :], axis=1)))
-            route_hits[k] += (k_hat == k); route_tot[k] += 1
-    route_per_task = (route_hits / np.maximum(route_tot, 1)).tolist()
-    route_overall  = float(route_hits.sum() / max(route_tot.sum(), 1))
-    print(f"    routing per-task: " +
-          "  ".join(f"t{k}={route_per_task[k]*100:.0f}%" for k in range(n_tasks)))
-    print(f"    routing overall: {route_overall*100:.1f}%  "
-          f"({(time.perf_counter()-t_rt)/60:.1f}m)", flush=True)
-    (out_dir / "routing.json").write_text(json.dumps({
-        "label": "g00" if is_g0 else "g10", "gamma": args.gamma,
-        "t_window_ms": T_ROUTE_MS, "n_bank": args.n_bank,
-        "per_task": route_per_task, "overall": route_overall,
-        "note": "g00-контроль — отдельный прогон `--gamma 0.0` (отложено в режиме A)"
-                if not is_g0 else "это и есть g00-контроль",
-    }, indent=2), encoding="utf-8")
+    # === §5.3 gradient Ca-routing + §5.5 дивергенция (финал после T<last>) ===
+    route_per_task, route_overall, sig_div = run_routing(
+        model, task_train, task_test, n_tasks, n_route_bins, args.n_bank,
+        is_g0, args.gamma, out_dir, repr_dir)
 
     # === §5.4 probe c1: распределение предсказаний финального oracle ===
     print(f"\n=== §5.4 probe c{PROBE_CLASS} (невиданный жест) ===", flush=True)
@@ -605,8 +660,13 @@ def main() -> None:
                            "avg_acc_rate": avg_rate, "avg_acc_ca": avg_ca,
                            "bwt_rate": bwt(acc_rate), "bwt_ca": bwt(acc_ca)},
         "M1_routing": {"label": "g00" if is_g0 else "g10",
-                       "per_task": route_per_task, "overall": route_overall},
-        "M3_divergence": "отложена (требует γ=0 прогона; режим A = γ=1 only)" if not is_g0 else "(это γ=0 прогон)",
+                       "per_task": route_per_task, "overall": route_overall,
+                       "signature_divergence": sig_div},
+        "M3_divergence": {"label": "g00" if is_g0 else "g10",
+                          "signature_divergence": sig_div,
+                          "note": "отношение g10/g00 даёт аналог дивергенции Этапа 9 "
+                                  "(×1.77); второй γ — отдельным прогоном"},
+        "final_eval_only": args.final_eval_only,
         "probe": {"class": PROBE_CLASS,
                   "pred_dist_rate": {str(k): v for k, v in dist_rate.items()},
                   "pred_dist_ca":   {str(k): v for k, v in dist_ca.items()}},
